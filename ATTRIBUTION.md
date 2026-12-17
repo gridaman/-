@@ -14,8 +14,10 @@ Book buildings, interiors and sentence-world props in dist/kit2 are from Kay Lou
 - Halloween Bits 1.0 (kit2/halloween) https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0
 - Dungeon Remastered 1.0 (kit2/dungeon) https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
 - Restaurant Bits 1.0 (kit2/restaurant) https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0
+- Character Pack: Adventurers 1.0 (kit2/chars, the walking avatar and its animations) https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 
 three.js r128 examples (MIT, dist/THREE-LICENSE.txt), https://github.com/mrdoob/three.js/tree/r128/examples:
+- shaders/FXAAShader.js (NVIDIA FXAA, final anti-aliasing pass in trail.js)
 - objects/Sky.js (webgl_shaders_sky, Preetham sky) and objects/Water.js with textures/waternormals.jpg (webgl_shaders_ocean) in dist/assets/examples
 - the sky gradient shader of webgl_lights_hemisphere, the sprite clouds of webgl_points_sprites (textures/sprites snowflake1-3, spark1, disc) and the coloured points of webgl_buffergeometry_points, adapted in dist/dream.js
 
