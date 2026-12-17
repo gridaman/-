@@ -283,7 +283,7 @@
           if(pl){holder.updateMatrixWorld(true);var bb=new THREE.Box3().setFromObject(pl)
             // the plot sits low, level with the path in front of it: the ground under it is flattened to the path height
             // (blending out over 9 m) and the base's top ends up just above the grass instead of on a cliff of its own
-            var fx=x+dir.x*(bb.max.x-bb.min.x)*.5,fz=z+dir.z*(bb.max.z-bb.min.z)*.5,y0=terrainY(fx,fz);var near=Math.hypot((x+45)/54,(z+68)/34)<1.35;if(near)y0=Math.max(y0,lakeSurface+.9);flattenPad(bb,y0,9);holder.position.y=y0-1.75-1.05+.35}
+            var fx=x+dir.x*(bb.max.x-bb.min.x)*.5,fz=z+dir.z*(bb.max.z-bb.min.z)*.5,y0=terrainY(fx,fz);var near=Math.hypot((x+45)/54,(z+68)/34)<1.35;if(near)y0=Math.max(y0,lakeSurface+.9);flattenPad(bb,y0,9);holder.position.y=y0-1.25-1.05+.35}
           holder.traverse(function(m){if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.bookIndex=i}})
           world.add(holder);chunks.push(holder)
           el.site[5]=r.hx;el.site[6]=r.hz

@@ -256,7 +256,7 @@ window.composeBuilding=async function(book){
  // the recipe builds the concept's whole scene (house + scenery); the diorama sets it on a concept base
  const scratch=new THREE.Group(),main=await (RECIPES[key]||RECIPES.farmhouse)(scratch,c)
  // every house has the same modest height (avatar is 4.6 m); a level makes the diorama around it richer, not the house taller
- if(main){const cap=6.4,h=main.userData.size.y;if(h>cap){const k=cap/h;main.scale.multiplyScalar(k);main.userData.size.multiplyScalar(k)}}
+ if(main){const cap=5.4,h=main.userData.size.y;if(h>cap){const k=cap/h;main.scale.multiplyScalar(k);main.userData.size.multiplyScalar(k)}}
  const s=main?main.userData.size:new THREE.Vector3(10,10,10)
  let dress=null
  if(window.dressBuilding)dress=await window.dressBuilding(g,book,c,main,s,scratch,key).catch(e=>{console.warn('dress',e);return null})

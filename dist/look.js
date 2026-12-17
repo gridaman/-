@@ -7,7 +7,7 @@ if(!W||!window.THREE)return
 const THREE=window.THREE,P=W.parts||{}
 
 const THEMES={
- town:{lum:.5,name:'마을 광장',bg:0xdfe7ea,fog:0xdfe7ea,density:.0008,ground:'#d9cdb8',path:'#efe6d6',zone:.5,paving:true,plants:'trees',bloom:.08,water:'#3f97b8'},
+ town:{lum:.5,name:'마을 광장',bg:0xdfe7ea,fog:0xdfe7ea,density:.0013,ground:'#c9c4ba',path:'#efe6d6',zone:.62,paving:true,plants:'trees',bloom:.08,water:'#3f97b8'},
  pastel:{lum:.5,name:'파스텔 정원',bg:0xbfe3dd,fog:0xbfe3dd,density:.0009,ground:'#cfe5c4',path:'#f6efe0',zone:.55,paving:false,plants:'trees',bloom:.07,water:'#3aa6a0'},
  meadow:{name:'풀밭',bg:null,fog:null,density:null,ground:null,path:null,zone:.3,paving:false,plants:'all',bloom:null}
 }
@@ -35,14 +35,18 @@ function paint(){
  if(!terrain)return
  const T=THEMES[key],pos=geo.attributes.position,col=geo.attributes.color,c=new THREE.Color(),zc=new THREE.Color()
  const D=W.districts?.()||[]
- for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i)
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);let inside=false
   if(T.ground){const path=Math.exp(-Math.pow((x-W.pathX(z))/5.5,2));c.set(T.ground).lerp(new THREE.Color(T.path),Math.min(1,path*1.4))}
   else c.setRGB(orig.col[i*3],orig.col[i*3+1],orig.col[i*3+2])
   for(const d of D){if(z>d.z0+1||z<d.z1-1)continue;const cx=W.pathX(z),u=x-cx;if(u<-59||u>65)continue
    const edge=Math.min(u+59,65-u,d.z0+1-z,z-d.z1+1),onPath=Math.abs(u)<6.5
    zc.set(window.genreInfo?.(d.g).color||'#888')
-   if(!onPath)c.lerp(zc,edge<4?T.zone+.25:T.zone)
-   break}
+   // each district is its own colour field with a dark border line, so the neighbourhoods read apart at a glance
+   if(!onPath){if(edge<2.6)c.copy(zc).multiplyScalar(.55);else c.lerp(zc,T.zone)}
+   else if(z>d.z0-2.5)c.copy(zc).multiplyScalar(.7)
+   inside=true;break}
+  // outside the districts the ground stays a quiet grey so the coloured fields and plots stand out
+  if(!inside&&T.ground)c.lerp(new THREE.Color('#b9b8b2'),.45)
   if(T.ground)c.convertSRGBToLinear().multiplyScalar(T.lum)
   col.setXYZ(i,c.r,c.g,c.b)}
  col.needsUpdate=true
