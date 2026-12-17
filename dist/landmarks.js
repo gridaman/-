@@ -19,7 +19,7 @@ function shade(hex,k){const c=new THREE.Color(hex);c.lerp(k>0?new THREE.Color(1,
 function rr(x,X,Y,w,h,r){r=Math.min(r,w/2,h/2);x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
 function speck(x,w,h,r,col,amt,n,sz=2,a=.35){x.globalAlpha=a;for(let i=0;i<n;i++){x.fillStyle=shade(col,(r()-.5)*amt);x.fillRect(r()*w,r()*h,sz*(.5+r()),sz*(.5+r()))}x.globalAlpha=1}
 function tex(key,w,h,draw){if(TEX[key])return TEX[key];const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h,rng(hash(key)))
- const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,W.renderer?.capabilities?.getMaxAnisotropy?.()||4);return TEX[key]=t}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,W.renderer?.capabilities?.getMaxAnisotropy?.()||4);t.__bump=/^(planks|stone|tiles|giwa|cobble|dirt|moss|dryGrass|concrete|stucco|wicker|bark)/.test(key);return TEX[key]=t}
 const T={
  planks:col=>tex('planks'+col,256,256,(x,w,h,r)=>{const n=6,bw=w/n
   for(let i=0;i<n;i++){const c=shade(col,(r()-.5)*.3);x.fillStyle=c;x.fillRect(i*bw,0,bw,h)
@@ -66,6 +66,7 @@ const T={
  gores:()=>tex('gores',512,256,(x,w,h)=>{const c=['#c8463a','#ecd8a8','#3a6aa8','#ecd8a8'],n=16
   for(let i=0;i<n;i++){x.fillStyle=c[i%4];x.fillRect(i*w/n,0,w/n+1,h);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(i*w/n,0,2,h)}
   x.fillStyle='rgba(255,255,255,.12)';for(let j=0;j<6;j++)x.fillRect(0,j*h/6,w,2)}),
+ net:()=>tex('net',128,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#cdb68a';x.lineWidth=2.2;for(let i=-8;i<16;i++){x.beginPath();x.moveTo(i*16,0);x.lineTo(i*16+h,h);x.stroke();x.beginPath();x.moveTo(i*16,h);x.lineTo(i*16+h,0);x.stroke()}}),
  awning:()=>tex('awning',128,64,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#f4efe4':'#c8463a';x.fillRect(i*w/8,0,w/8,h)}}),
  chart:()=>tex('chart',256,256,(x,w,h,r)=>{x.fillStyle='#e8d6ae';x.fillRect(0,0,w,h);speck(x,w,h,r,'#e8d6ae',.25,1500,3,.4);x.strokeStyle='#7a5c3a';x.lineWidth=1.4;x.strokeRect(12,12,w-24,h-24)
   for(let k=0;k<5;k++){const pts=[];for(let i=0;i<4;i++)pts.push([30+r()*(w-60),30+r()*(h-60)]);x.beginPath();pts.forEach(([X,Y],i)=>i?x.lineTo(X,Y):x.moveTo(X,Y));x.stroke();x.fillStyle='#5a3f22';pts.forEach(([X,Y])=>{x.beginPath();x.arc(X,Y,3,0,7);x.fill()})}
@@ -83,7 +84,7 @@ const T={
 const MC={}
 function mat(c,o={}){const k=c+'|'+Object.entries(o).map(([a,b])=>a+':'+(b&&b.isTexture?b.uuid:b)).join(',');if(MC[k])return MC[k]
  const m=new THREE.MeshStandardMaterial({color:lin(c),roughness:o.r??.75,metalness:o.m??0,map:o.map||null,transparent:o.op!=null,opacity:o.op??1,side:o.ds?THREE.DoubleSide:THREE.FrontSide,depthWrite:o.op==null,flatShading:!!o.flat})
- if(o.e){m.emissive=lin(o.e);m.emissiveIntensity=o.ei??1.6;if(o.emap)m.emissiveMap=o.map}m.userData.landmark=1;return MC[k]=m}
+ if(o.map?.__bump){m.bumpMap=o.map;m.bumpScale=o.bs??.035}if(o.at){m.alphaTest=o.at;m.transparent=false}if(o.e){m.emissive=lin(o.e);m.emissiveIntensity=o.ei??1.6;if(o.emap)m.emissiveMap=o.map}m.userData.landmark=1;return MC[k]=m}
 const glass=(c='#dff1ff',op=.22)=>mat(c,{r:.05,m:.1,op,ds:true})
 const BRASS={r:.3,m:.9},IRON={r:.5,m:.7}
 // planar (box) projection: textures keep their scale whatever the size of the piece
@@ -153,6 +154,13 @@ function bake(root){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().c
 function onSphere(R,lat,lon,lift=0){lat*=PI/180;lon*=PI/180;const n=V(Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon));return{p:n.clone().multiplyScalar(R+lift),n}}
 function stand(o,R,lat,lon,lift=0,upright=0){const {p,n}=onSphere(R,lat,lon,lift),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),n);if(upright)q.slerp(new THREE.Quaternion(),upright);o.position.copy(p);o.quaternion.copy(q);return o}
 
+function bunting(a,b,n,cols,sag=.5){const g=G(),c=new THREE.QuadraticBezierCurve3(a,a.clone().lerp(b,.5).add(V(0,-sag,0)),b);g.add(tube(c.getPoints(12),.012,mat('#5a4a3a'),.012,16,4))
+ for(let i=1;i<n;i++){const p=c.getPoint(i/n),f=mk(new THREE.ShapeGeometry(shapeOf([[-.13,0],[.13,0],[0,-.3]])),mat(cols[i%cols.length],{r:.8,ds:true}),p.x,p.y,p.z);f.lookAt(p.clone().add(V(-(b.z-a.z),0,b.x-a.x)));g.add(f)}return g}
+function ivy(n,w,h,r){const g=G(),ms=[mat('#3f6b34',{r:.8,flat:true}),mat('#557f3c',{r:.8,flat:true})];for(let i=0;i<n;i++){const y=Math.pow(r(),.7)*h,l=mk(new THREE.IcosahedronGeometry(.11+r()*.08,0),ms[i%2],(r()-.5)*w*(1-y/h*.6),y,.03);l.scale.z=.35;g.add(l)}return g}
+function sphereTufts(R,lat0,n,r,cols){const geo=new THREE.ConeGeometry(.05,.32,4);geo.translate(0,.16,0);const im=new THREE.InstancedMesh(geo,mat('#ffffff',{r:.9}),n),o=new THREE.Object3D(),c=new THREE.Color()
+ for(let i=0;i<n;i++){const {p,n:nn}=onSphere(R,lat0+r()*(88-lat0),r()*360,0);o.position.copy(p);o.quaternion.setFromUnitVectors(V(0,1,0),nn);o.rotateY(r()*6);o.rotateX((r()-.5)*.5);o.scale.setScalar(.6+r()*.9);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(cols[i%cols.length]).convertSRGBToLinear())}
+ im.frustumCulled=false;im.receiveShadow=true;return im}
+
 // ───────────────────────── 어린 왕자: the little planet
 function prince(){const g=new THREE.Group(),r=rng(11)
  const plinth=mat('#2d3036',{r:.35,m:.25});g.add(rbox(10,.6,10,.14,plinth,0,.3,0),rbox(8.6,.5,8.6,.12,plinth,0,.85,0))
@@ -199,6 +207,16 @@ function prince(){const g=new THREE.Group(),r=rng(11)
  const leaf=mat('#5c9c44',{r:.6}),stem=tube([[0,0,0],[.15,.6,.1],[.05,1.3,.05],[.25,1.9,0],[.2,2.4,.05]],.06,mat('#4b7f34'),.035)
  const bao=G(stem);for(let k=0;k<6;k++){const l=sph(.16,leaf,0,0,0,10,6);l.scale.set(1.4,.35,.8);const y=.6+k*.32,s=k%2?1:-1;l.position.set(.15+s*.22,y,0);l.rotation.z=s*.6;bao.add(l)}
  stand(bao,R,8,-140,-.1,.4);P.add(bao)
+ // finer parts: shutters, a flower box, a door step and a little fence by the cottage; tufts on the grass cap,
+ // small craters on the bare ground, and a few stars circling the planet
+ house.add(box(.15,.42,.04,wood,-.8,.78,.79,1),box(.15,.42,.04,wood,-.1,.78,.79,1),box(.62,.1,.16,wood,-.45,.54,.84,1))
+ for(let k=0;k<5;k++)house.add(sph(.055,mat(['#e0405a','#ffd04a','#f4efe4','#c86ad8','#ff8a3a'][k]),-.7+k*.125,.63,.86,8,6))
+ house.add(box(.55,.07,.3,mat('#ffffff',{map:T.stone('#8a857e',2)}),.45,.03,.95,1))
+ for(let k=0;k<6;k++)house.add(box(.06,.36,.06,wood,-1.25,.18,-.7+k*.28,1));house.add(box(.04,.05,1.5,wood,-1.25,.3,0),box(.04,.05,1.5,wood,-1.25,.14,0))
+ P.add(sphereTufts(R*1.012,40,W.weakGPU?120:320,r,['#6f9140','#87a850','#4d6a2a']))
+ for(let k=0;k<7;k++){const cr=torus(.14+r()*.12,.035,mat('#6e5440',{r:.95}),PI*2,14);stand(cr,R,-8+r()*30,-60+r()*130,0);cr.rotateX(PI/2);P.add(cr)}
+ const starM2=mat('#ffe6a0',{e:'#ffd36a',ei:2.2,r:.4})
+ for(let k=0;k<5;k++){const st=extrude(starShape(.16),.05,starM2),ph=k/5*PI*2,rad=R+1.1+(k%2)*.5,hh=1+k*.5,holder=G(st);live(holder,(dt,t)=>{const a=ph+t*.25;holder.position.set(Math.cos(a)*rad,hh+Math.sin(t+k)*.2,Math.sin(a)*rad);st.rotation.y+=dt});P.add(holder)}
  return g}
 
 // ───────────────────────── 노인과 바다: the shack on stilts
@@ -261,6 +279,18 @@ function oldman(){const g=new THREE.Group(),r=rng(22)
  for(const s of [-1,1]){const tl=mk(new THREE.ConeGeometry(.12,1.1,6),bone);tl.position.set(-.2+s*.35,1.35,2.85);tl.rotation.set(.4,0,s*.9);sk.add(tl)}
  const net=sph(.55,mat('#b8945a',{r:.95}),.2,1.35,2.3,12,8);net.scale.y=.5;sk.add(net)
  for(let k=0;k<5;k++)sk.add(sph(.12,mat('#d9773a',{r:.5}),.2+Math.cos(k*1.3)*.55,1.4,2.3+Math.sin(k*1.3)*.45,10,8))
+ // finer parts: a net and buoys on the shack, rope railings, crates, a bucket, oars, foam round the stilts, drying fish
+ const fnet=mk(new THREE.PlaneGeometry(1.8,1.6,6,6),mat('#ffffff',{map:T.net(),r:.9,at:.4,ds:true}),-2.33,1.9,-.3);fnet.rotation.y=-PI/2
+ {const q=fnet.geometry.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,Math.sin(q.getX(i)*3)*.06+(q.getY(i)<-.5?.05:0))}S.add(fnet)
+ const floatM=[mat('#e8502a',{r:.5}),mat('#f4efe4',{r:.5})];for(let k=0;k<3;k++)S.add(sph(.16,floatM[k%2],-2.0+k*.32,2.4-k*.15,1.95,12,10),cyl(.008,.008,.5,rope,-2.0+k*.32,2.7-k*.08,1.9,4))
+ for(const [x0,z0,x1,z1] of [[-4.3,-3.7,-4.3,1.9],[-4.3,1.9,-.4,1.9]]){const n=Math.round(Math.hypot(x1-x0,z1-z0)/1.1),pts=[];for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;g.add(cyl(.06,.07,.9,post,x,DY+.55,z,8));pts.push([x,DY+.95,z])}
+  for(let k=0;k<n;k++){const a=pts[k],b=pts[k+1];g.add(tube([a,[(a[0]+b[0])/2,a[1]-.18,(a[2]+b[2])/2],b],.03,rope,.03,8,5))}}
+ const crateM=mat('#ffffff',{map:T.planks('#9a7048'),r:.8});for(const [x,y,z,s,a] of [[2.2,0,-2.9,.8,.2],[2.25,.8,-2.9,.65,-.3],[1.3,0,-3.1,.7,.1]]){g.add(at(rbox(s,s,s,.04,crateM,0,0,0,1),x,DY+.11+y+s/2,z,a),at(box(s+.02,.08,s+.02,dark,0,0,0),x,DY+.11+y+s*.8,z,a))}
+ g.add(at(lathe([[0,0],[.18,0],[.24,.35],[.2,.35],[.15,.05],[0,.05]],mat('#7a8088',{r:.5,m:.6}),16),.2,DY+.11,1.3))
+ for(const s of [-1,1]){const oar=G(cyl(.03,.03,2.2,post,0,0,0,6),box(.18,.5,.03,dark,0,1.05,0,1));oar.rotation.z=PI/2+s*.05;oar.position.set(0,.5,s*.3);boat.add(oar)}
+ const foam=mat('#eafcff',{r:.3,op:.55});for(const x of [-4,-1.8,.4,2.8])for(const z of [-3.4,-.9,1.6]){const f=torus(.3,.05,foam,PI*2,16);f.rotation.x=PI/2;f.position.set(x,1.36,z);g.add(f)}
+ for(const [x,z] of [[.7,2.3],[3.1,2.3],[.7,4.3],[3.1,4.3]]){const f=torus(.24,.04,foam,PI*2,14);f.rotation.x=PI/2;f.position.set(x,1.36,z);g.add(f)}
+ g.add(tube([[-3.4,DY+2.6,.9],[-2.4,DY+2.45,.95],[-1.4,DY+2.6,.9]],.012,rope,.012,10,4));for(let k=0;k<4;k++){const f=sph(.12,mat('#b8c4cc',{r:.35,m:.5}),-3.2+k*.5,DY+2.25,.92,10,6);f.scale.set(.5,1.5,.25);g.add(f)}
  return g}
 
 // ───────────────────────── 데미안: the chapel and the egg
@@ -307,6 +337,19 @@ function demian(){const g=new THREE.Group(),r=rng(33)
  const iron=mat('#24262b',IRON),cand=()=>{const c=G(cyl(.04,.05,1.6,iron,0,.8,0,8));for(let k=0;k<3;k++){const a=k/3*PI*2;const l=cyl(.025,.025,.5,iron,Math.cos(a)*.18,.15,Math.sin(a)*.18,6);l.rotation.set(Math.sin(a)*.7,0,-Math.cos(a)*.7);c.add(l)}
   const arm=box(.8,.05,.05,iron,0,1.45,0);c.add(arm);for(const x of [-.4,0,.4])c.add(cyl(.07,.05,.08,iron,x,x?1.5:1.66,0,8),at(candle(.35,.06),x,x?1.54:1.7,0));return c}
  for(const [x,z] of [[4.4,1.3],[5,3.7],[1.4,5.1],[-.6,4]])g.add(at(cand(),x,Y,z))
+ // finer parts: a plinth course, a cross and cresting on the roof, finials, a side door with steps, ivy,
+ // wall lanterns by the window, moss in the cobbles, fallen leaves and old gravestones
+ C.add(box(4.9,.4,5.5,trim,0,.2,0,1.2),box(.14,1,.14,trim,0,9.2,2.62),box(.6,.14,.14,trim,0,9.42,2.62))
+ for(let k=0;k<12;k++)C.add(mk(new THREE.ConeGeometry(.07,.28,4),mat('#2e3238',{r:.6,m:.3}),0,8.95,-2.5+k*.45))
+ for(const x of [-2.45,2.45])C.add(sph(.12,trim,x,5.75,2.3,8,6))
+ const dm=mat('#ffffff',{map:T.planks('#5a3a24'),r:.8}),sd=extrude(archShape(1.1,2.2,true),.12,dm,1);sd.rotation.y=PI/2;sd.position.set(2.33,.4,-.8);C.add(sd)
+ const sdf=new THREE.Shape(archShape(1.5,2.5,true).getPoints(24));sdf.holes.push(new THREE.Path(archShape(1.1,2.2,true).getPoints(24)));const sdm=extrude(sdf,.2,trim,1);sdm.rotation.y=PI/2;sdm.position.set(2.36,.4,-.8);C.add(sdm)
+ C.add(box(.6,.2,1.7,trim,2.65,.1,-.8,1),box(.3,.2,1.5,trim,2.5,.3,-.8,1),sph(.05,mat('#c79a4a',BRASS),2.42,1.4,-.5,8,6))
+ const iv=ivy(46,1.4,3.4,r);iv.position.set(-1.95,.4,2.64);C.add(iv);const iv2=ivy(60,2.6,3.8,r);iv2.rotation.y=PI/2;iv2.position.set(2.32,.4,1.3);C.add(iv2)
+ for(const x of [-1.6,1.6])C.add(at(G(box(.08,.08,.3,mat('#24262b',IRON),0,0,.15),at(lantern('#ffcf7a',.6),0,-.4,.32)),x,3.3,2.62))
+ for(let k=0;k<16;k++){const m=mk(new THREE.CircleGeometry(.14+r()*.22,10),mat('#3c4d2c',{r:1}),-5.5+r()*11,Y+.012,-5.5+r()*11);m.rotation.x=-PI/2;m.scale.x=1.6;m.castShadow=false;g.add(m)}
+ for(let k=0;k<26;k++){const m=mk(new THREE.CircleGeometry(.08,6),mat(['#b0642a','#8a4a22','#c98a3a'][k%3],{r:.9,ds:true}),3.1+(r()-.5)*4,Y+.02,-1.6+(r()-.5)*4);m.rotation.set(-PI/2,0,r()*6);m.scale.x=1.6;m.castShadow=false;g.add(m)}
+ for(const [x,z,a] of [[4.6,-4.3,.15],[5.3,-2.7,-.2],[3.8,-5.1,.3]]){const gs=G(rbox(.7,1,.2,.06,trim,0,.5,0,1),cyl(.35,.35,.2,trim,0,1,0,16));gs.children[1].rotation.x=PI/2;gs.position.set(x,Y,z);gs.rotation.set(0,a,a*.25);g.add(gs)}
  return g}
 
 // ───────────────────────── 서시: the hanok study
@@ -366,6 +409,16 @@ function seosi(){const g=new THREE.Group(),r=rng(44)
  for(let k=0;k<5;k++){const s=mk(new THREE.CylinderGeometry(.42,.48,.14,9),mat('#8d8a84',{r:.9,flat:true}),-.4+(k%2)*.3,Y+.04,2.9+k*.62);s.scale.z=.7;g.add(s)}
  const mounds=[[-3.5,2.5,2.6],[3.4,3,2.2],[3.8,-3,2.4],[-4,-3.6,2]],mh=(x,z)=>{let h=0;for(const [mx,mz,s] of mounds){const d=Math.hypot(x-mx,z-mz)/s;if(d<1)h=Math.max(h,-s*.32+Math.sqrt(1-d*d)*s*.5)}return Math.max(0,h)}
  g.add(tufts(W.weakGPU?260:620,11.6,11.6,Y,['#c9ae5c','#b39a4e','#d8c27a','#9c8440'],[[-.6,-.6,3.6],[-.2,4,1],[3.6,-2.6,1],[-4.4,.4,.4]],r,.55,mh))
+ // finer parts: rails round the porch, a step stone with white rubber shoes, a lantern under the eave, a chimney,
+ // a low stone wall with a tiled cap, a stone lantern and small wildflowers in the grass
+ for(const x of [-2.45,2.45]){for(const z of [.45,1.15,1.8])H.add(box(.06,.45,.06,timber,x,B0+.62,z));H.add(box(.06,.06,1.5,timber,x,B0+.84,1.1),box(.04,.04,1.5,timber,x,B0+.6,1.1))}
+ H.add(box(1.5,.3,.55,stoneM,0,.15,2.25,1));for(const s of [-1,1]){const sh=rbox(.16,.1,.36,.04,mat('#f4f2ec',{r:.4}),s*.13,.36,2.25);sh.rotation.y=s*.1;H.add(sh)}
+ const cho=G(cyl(.17,.17,.45,mat('#c8302a',{e:'#ff6040',ei:.6,r:.6}),0,0,0,10),cyl(.18,.18,.12,mat('#2c4aa8',{r:.6}),0,.27,0,10),cyl(.18,.18,.1,mat('#2c4aa8',{r:.6}),0,-.26,0,10),cyl(.01,.01,.5,mat('#2a2a2a'),0,.55,0,4));cho.position.set(2.1,B0+1.7,1.95);H.add(cho)
+ H.add(box(.55,1.8,.55,mat('#ffffff',{map:T.stone('#8a7a68',5)}),2.2,.9,-2.3,1),box(.75,.1,.75,mat('#2b2f36'),2.2,1.85,-2.3))
+ const sw=G(box(7.2,.85,.5,mat('#ffffff',{map:T.stone('#8d8778',3),r:.9}),0,.42,0,1)),cr=roof(7.4,.8,.25,.06,.05,mat('#ffffff',{map:T.giwa(),r:.6}),1);cr.position.y=.85;sw.add(cr);sw.position.set(-2.2,Y,-5.6);g.add(sw)
+ const sl=G(lathe([[0,0],[.35,0],[.35,.2],[.12,.25],[.1,.85],[.3,.9],[.3,1.0],[0,1.0]],stoneM,8),box(.45,.4,.45,stoneM,0,1.2,0,1),mk(new THREE.ConeGeometry(.45,.35,4),stoneM,0,1.57,0),sph(.08,stoneM,0,1.8,0,6,4),box(.2,.18,.47,mat('#ffd890',{e:'#ffb850',ei:1.2}),0,1.2,0))
+ sl.children[2].rotation.y=PI/4;sl.position.set(-3.2,Y,2.3);g.add(sl)
+ for(let k=0;k<34;k++){const x=(r()-.5)*11,z=(r()-.5)*11;if(Math.hypot(x+.6,z+1.2)<3.6||(Math.abs(x+.2)<.8&&z>2.6)||z<-5)continue;const fy=Y+mh(x,z);g.add(cyl(.012,.012,.4,mat('#6b7a3a'),x,fy+.2,z,4),sph(.07,mat(['#f2a6c4','#fff4f0','#e86a9a'][k%3],{r:.6}),x,fy+.42,z,8,6))}
  return g}
 
 // ───────────────────────── 코스모스: the observatory
@@ -413,6 +466,17 @@ function cosmos(){const g=new THREE.Group(),r=rng(55)
  for(const [x,z,a,w,d] of [[.6,4.6,.2,1.9,1.2],[3.3,3.6,-.4,1.3,1.1]]){const sh=mk(new THREE.PlaneGeometry(w,d),chart,x,Y+.02,z);sh.rotation.set(-PI/2,0,a);g.add(sh)
   for(const s of [-1,1]){const rl=cyl(.08,.08,d+.1,chart,x+Math.cos(a)*s*w/2,Y+.08,z-Math.sin(a)*s*w/2,12);rl.rotation.set(PI/2,0,0);rl.rotation.z=0;rl.rotation.y=a;const h=G(rl);g.add(h)}}
  for(const [x,z,a] of [[-2.1,2.9,.9],[1.9,2.7,-.3]]){const sc=cyl(.09,.09,.9,chart,x,Y+.09,z,12);sc.rotation.set(0,a,PI/2);g.add(sc)}
+ // finer parts: string courses and more windows on the tower, a lamp and a plaque by the door, a stone path,
+ // a brass armillary sphere, a bench and a stack of old books
+ for(const y of [1.0,3.4]){const c=torus(2.52,.09,trim,PI*2,40);c.rotation.x=PI/2;c.position.y=y;O.add(c)}
+ for(const a of [1.1,2.4,-2.4,-1.0]){const w=G(mk(new THREE.ShapeGeometry(archShape(.5,.85,false)),mat('#20232a',{r:.2,e:'#ffcf7a',ei:.35})),box(.66,.1,.16,trim,0,-.05,.05,1));w.position.set(Math.sin(a)*2.47,2.3,Math.cos(a)*2.47);w.rotation.y=a;O.add(w)}
+ O.add(at(G(box(.06,.06,.35,mat('#2b2d33',IRON),0,0,.17),at(lantern('#ffd27a',.55),0,-.32,.33)),1.15,2.7,2.2,.47))
+ O.add(at(box(.5,.36,.04,brass,0,0,0),-1.15,1.7,2.22,-.47))
+ for(let k=0;k<4;k++){const s=mk(new THREE.CylinderGeometry(.38,.42,.08,8),mat('#9a968e',{r:.9,flat:true}),-.3+(k%2)*.25,Y+.04,2.9+k*.75);s.scale.z=.75;g.add(s)}
+ const arm=G(box(.7,.9,.7,trim,0,.45,0,1),cyl(.06,.06,.5,brass,0,1.1,0,8),sph(.2,mat('#3a6aa8',{r:.3}),0,1.75,0,16,12));for(let k=0;k<3;k++){const t=torus(.55,.025,brass,PI*2,32);t.position.y=1.75;t.rotation.set(k===0?PI/2:0,k*.9,k===2?.4:0);arm.add(t)}
+ arm.position.set(4.2,Y,-3.4);g.add(arm)
+ const bench=G(box(1.8,.1,.5,wood,0,.5,0,1),box(1.8,.4,.08,wood,0,.85,-.22,1));for(const x of [-.75,.75])bench.add(box(.1,.5,.45,mat('#2b2d33',IRON),x,.25,0));bench.position.set(-4.3,Y,-3.6);bench.rotation.y=.6;g.add(bench)
+ const bc=['#7a3a2a','#2e4a6b','#c9a24a','#3d5e45'];let by=Y;for(let k=0;k<4;k++){const h=.12+(k%2)*.04;g.add(at(rbox(.7-k*.05,h,.5,.02,mat(bc[k],{r:.6}),0,0,0),2.3,by+h/2,4.9,k*.2));by+=h}
  return g}
 
 // ───────────────────────── 이기적 유전자: the glass lab
@@ -457,6 +521,19 @@ function gene(){const g=new THREE.Group(),r=rng(66)
  hx.children.forEach(c=>c.castShadow=false)
  const pad=G(cyl(1.3,1.4,.25,white,0,.12,0,32),cyl(1.1,1.1,.04,mat('#3fc8ff',{e:'#1fb0ff',ei:1.6}),0,.27,0,32))
  pad.position.set(-.2,Y,-1);g.add(pad);hx.position.set(-.2,Y,-1);g.add(live(hx,(dt)=>{hx.rotation.y+=dt*.35}))
+ // finer parts: light bars under the roof frame, monitors and a shelf of jars at the back, stools, test-tube racks,
+ // a sink, a centrifuge, cables across the floor and a potted plant
+ const lampM=mat('#ffffff',{e:'#e8f6ff',ei:1.4});for(const z of [-3,0,3])g.add(box(6,.06,.18,lampM,0,Y+Hh-.08,z))
+ for(const x of [-3.4,-1.6])g.add(box(.9,.55,.05,mat('#0e1a22',{e:'#2ab8e8',ei:.8,r:.2}),x,Y+1.55,-5.1),box(.1,.3,.1,mat('#2a2c30'),x,Y+1.22,-5.15),box(.4,.03,.25,mat('#2a2c30'),x,Y+1.08,-5.1))
+ g.add(box(4,.06,.35,white,-2.4,Y+2.3,-5.3),box(3,.06,.35,white,2.2,Y+2.3,-5.3));for(let k=0;k<7;k++)jar(-4.1+k*.6,Y+2.33,-5.3,.8,liq[(k+3)%6]);for(let k=0;k<5;k++)jar(1+k*.55,Y+2.33,-5.3,.8,liq[k%6])
+ const stool=(x,z)=>g.add(at(G(cyl(.22,.22,.06,mat('#2a2c30'),0,.75,0,16),cyl(.03,.03,.75,mat('#9aa1a8',{m:.8,r:.3}),0,.38,0,8),cyl(.2,.22,.04,mat('#9aa1a8',{m:.8,r:.3}),0,.02,0,16)),x,Y,z))
+ stool(-2.2,3.7);stool(-1,3.7);stool(1.6,4.6);stool(2.8,4.6)
+ const rack=(x,z)=>{const rk=G(box(.6,.05,.2,white,0,0,0),box(.6,.05,.2,white,0,.2,0));for(let k=0;k<5;k++)rk.add(cyl(.035,.035,.35,glass('#eaf6ff',.35),-.24+k*.12,.16,0,8),cyl(.03,.03,.18,mat(liq[k%6],{e:liq[k%6],ei:.8}),-.24+k*.12,.08,0,8));rk.position.set(x,Y+1.12,z);g.add(rk)}
+ rack(-.9,2.4);rack(2.9,3.3);rack(-4.75,.9)
+ g.add(box(.6,.08,.5,mat('#b8bec4',{m:.7,r:.25}),-4.75,Y+1.1,-.2),tube([[-4.95,Y+1.1,-.2],[-4.95,Y+1.5,-.2],[-4.75,Y+1.55,-.2]],.025,mat('#b8bec4',{m:.8,r:.2})))
+ g.add(cyl(.28,.3,.35,white,3.3,Y+1.26,3.5,20),cyl(.24,.24,.04,mat('#2a2c30'),3.3,Y+1.45,3.5,20))
+ const cab=mat('#1c1e22',{r:.6});g.add(tube([[-4.2,Y+.03,1.4],[-3,Y+.03,.6],[-1.6,Y+.03,-.3],[-1.2,Y+.03,-1]],.04,cab,.04,24,6),tube([[-4.2,Y+.03,1.6],[-2.6,Y+.03,1.3],[-1.4,Y+.03,.2],[-.6,Y+.03,-.2]],.035,cab,.035,24,6))
+ g.add(cyl(.3,.24,.5,mat('#e8ecef',{r:.5}),4.8,Y+.25,4.8,14));for(let k=0;k<8;k++){const l=mk(new THREE.ConeGeometry(.1,.8,4),mat(leafC[k%3],{r:.7}),4.8,Y+.85,4.8);l.rotation.set((r()-.5)*1.4,r()*6,(r()-.5)*1.4);g.add(l)}
  return g}
 
 // ───────────────────────── 여행의 이유: the travel station and its balloon
@@ -525,6 +602,18 @@ function travel(){const g=new THREE.Group(),r=rng(77)
   for(const s of [-1,1]){c.add(cyl(.025,.025,1.2,brass,s*.48,.9,-.33,6),cyl(.025,.025,1.2,brass,s*.48,.9,.33,6));const tb=cyl(.025,.025,.7,brass,s*.48,1.5,0,6);tb.rotation.x=PI/2;c.add(tb)}
   c.add(rbox(.7,.45,.5,.05,mat(leather[Math.floor(r()*4)]),0,.56,0));return c}
  g.add(at(cart(),4.7,Y,-.2,.5),at(cart(),-5,Y,-2.5,-.3),at(cart(),1.6,Y,5,.2))
+ // finer parts: dentils under the cornice, flower boxes, a chimney, bunting from the roof to a street lamp,
+ // a mailbox, a chalkboard sign by the café and crates on the terrace
+ for(let k=0;k<20;k++)S.add(box(.14,.16,.14,trim,-Ww/2+.2+k*(Ww-.4)/19,Hw-.12,Dw/2+.07))
+ for(let k=0;k<16;k++)S.add(box(.14,.16,.14,trim,Ww/2+.07,Hw-.12,-Dw/2+.2+k*(Dw-.4)/15))
+ const fbox=(x,y,z,ry)=>{const f=G(box(1.1,.22,.28,wood,0,0,0,1));for(let k=0;k<7;k++)f.add(sph(.09,mat(['#e0405a','#ffd04a','#f4efe4','#c86ad8','#4f8f3a','#4f8f3a','#ff8a3a'][k]),-.45+k*.15,.17,(k%2)*.06-.03,8,6));f.position.set(x,y,z);f.rotation.y=ry;S.add(f)}
+ fbox(-1.6,1.12,Dw/2+.16,0);fbox(Ww/2+.16,1.12,-1,PI/2);fbox(Ww/2+.16,1.12,1.2,PI/2)
+ S.add(box(.6,1.3,.6,stucco,2.5,Hw+.9,-2.05,1),box(.75,.12,.75,trim,2.5,Hw+1.6,-2.05),cyl(.12,.12,.3,mat('#7a4a2a'),2.4,Hw+1.8,-2.05,8))
+ const lp=G(cyl(.07,.1,3.6,mat('#2b2d33',IRON),0,1.8,0,10),cyl(.2,.25,.2,mat('#2b2d33',IRON),0,.1,0,10),at(lantern('#ffd27a',.8),0,3.6,0));lp.position.set(5.2,Y,5.2);g.add(lp)
+ g.add(bunting(V(2.5,Y+Hw+1.0,1.3),V(5.2,Y+3.95,5.2),9,['#c8463a','#f0c040','#3a6aa8','#f4efe4','#5aa84a'],.6))
+ const mb=G(cyl(.05,.05,1,mat('#2b2d33',IRON),0,.5,0,6),rbox(.4,.45,.3,.08,mat('#c8302a',{r:.4}),0,1.2,0),box(.25,.03,.02,mat('#2a2a2a'),0,1.3,.16));mb.position.set(2.9,Y,1.8);g.add(mb)
+ const cb=G();for(const s of [-1,1]){const p=box(.6,.9,.05,mat('#2a3a34',{r:.9}),0,.45,s*.15);p.rotation.x=s*.18;cb.add(p,at(box(.66,.96,.04,wood,0,0,0),0,.45,s*.13,0,s*.18))}cb.position.set(2.5,Y,5.6);cb.rotation.y=.3;g.add(cb)
+ for(const [x,y,z,s] of [[-.3,0,1.8,.6],[.35,0,1.9,.5],[-.3,.6,1.8,.4]])S.add(at(rbox(s,s,s,.03,mat('#ffffff',{map:T.planks('#9a7048')}),0,0,0,1),x,Hw+.33+y+s/2,z))
  return g}
 
 const BUILD={rose:prince,marlin:oldman,egg:demian,wind:seosi,cosmos,dna:gene,balloon:travel}
