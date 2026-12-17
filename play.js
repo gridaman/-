@@ -33,6 +33,7 @@ const css=document.createElement('style');css.textContent=`
 .avatars{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}.avatars button{padding:14px 10px;border-radius:16px;display:flex;flex-direction:column;gap:4px;align-items:center}.avatars button.on{outline:3px solid #3c8a64}
 .avatars b{font-size:15px}.avatars small{font-size:12px;color:#7a6656}
 #cardView img{width:100%;border-radius:14px;display:block}#cardView textarea{margin-top:10px}
+.pagebig{margin:4px 0 2px;font-size:15px;color:#7a6656}.pagebig b{font-size:34px;letter-spacing:-1px;color:#3a2a1c;margin-right:2px}
 .lvbar{height:10px;border-radius:10px;background:#efe6cf;overflow:hidden;margin:8px 0 2px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#7cc48f,#3c8a64)}
 .lvlist{display:grid;gap:4px;margin:10px 0;font-size:13.5px}.lvlist div{display:flex;gap:8px;align-items:center;color:#9b8a78}.lvlist div.on{color:#3a2a1c;font-weight:600}.lvlist div.next{color:#c26a12;font-weight:700}
 `;document.head.append(css)
@@ -56,7 +57,7 @@ const LEVELS=[
  {at:25,name:'정원과 등불',gain:'돌길 · 울타리 · 등불이 생겼어요'},
  {at:50,name:'깃발과 별채',gain:'깃발 · 꽃밭 · 별채가 생겼어요'},
  {at:75,name:'빛나는 서재 탑',gain:'서재 탑이 솟고 반딧불이 모였어요'},
- {at:100,name:'완독의 왕관',gain:'황금 책 왕관과 빛기둥이 생겼어요'}]
+ {at:100,name:'완독의 왕관',gain:'황금 책 왕관과 금빛 반짝임이 생겼어요'}]
 const level=p=>{p=+p||0;let l=0;LEVELS.forEach((v,i)=>{if(p>=v.at)l=i});return l}
 window.bookLevel=level
 
@@ -104,7 +105,7 @@ window.dressBuilding=async function(g,book,c,main,s){
  // sign with title, author, level stars
  const sign=new THREE.Group();sign.position.set(hx+3.4,0,z0+5.2);sign.rotation.y=-.35;g.add(sign)
  jobs.push(put(sign,'halloween/post',0,0,{h:6}))
- const plate=board([{text:book.t,size:74},{text:book.a||'',size:40,weight:500,color:'#6c5a4a'},{text:'★'.repeat(L)+'☆'.repeat(5-L)+'  Lv.'+L,size:44,color:'#d38a12'}],{bg:lighten(col,.78),edge:col,size:5.4})
+ const plate=board([{text:book.t,size:74},{text:book.a||'',size:40,weight:500,color:'#6c5a4a'},{text:'★'.repeat(L)+'☆'.repeat(5-L)+'  Lv.'+L,size:44,color:'#d38a12'},{text:(window.pageText?window.pageText(book):book.p+'%')+' 읽음',size:36,weight:600,color:'#3c8a64'}],{bg:lighten(col,.78),edge:col,size:5.4,h:440,top:56})
  plate.position.set(0,4.6,.35);sign.add(plate)
  if(L===0){
   jobs.push(put(g,'medieval/building_scaffolding',0,-1,{w:s.x*1.18,h:s.y*1.05}))
@@ -216,7 +217,7 @@ window.celebrate=function(book,from,to){
    camera.lookAt(center.x,center.y+hgt*.3,center.z);return true}
   sfx.level();avatarDo('Cheer')
   const nxt=LEVELS[to+1]
-  banner(`<b>${fresh?'NEW':'Lv.'+to}</b><strong>${fresh?'새 건물이 생겼어요':L.name}</strong><span>『${esc(book.t)}』 · ${fresh?(window.conceptName?.(book.k)||'책의 집'):L.gain}</span><i><em style="width:${clamp(book.p,0,100)}%"></em></i><span style="font-size:13px">${nxt?`다음 단계 ${nxt.at}% · ${nxt.name}`:'완독! 모든 단계를 열었어요'}</span>`,5200)
+  banner(`<b>${fresh?'새 건물':'Lv.'+to}</b><strong>${fresh?'새 건물이 생겼어요':L.name}</strong><span>『${esc(book.t)}』 · ${fresh?(window.conceptName?.(book.k)||'책의 집'):L.gain}</span><i><em style="width:${clamp(book.p,0,100)}%"></em></i><span class=stamp>${esc(window.pageText?window.pageText(book):book.p+'%')}</span><span class=next>${nxt?`다음 단계 ${book.total>0?Math.ceil(book.total*nxt.at/100)+'쪽':nxt.at+'%'} · ${nxt.name}`:'완독 · 모든 단계를 열었어요'}</span>`,5200)
  }
  wait()
 }
@@ -284,7 +285,7 @@ async function cardImage(book,q){
  x.font=`700 60px ${F}`;let lines=wrapLines(x,'“'+q+'”',900);let size=60;while(lines.length>7&&size>38){size-=4;x.font=`700 ${size}px ${F}`;lines=wrapLines(x,'“'+q+'”',900)}
  let y=1350-150-lines.length*size*1.42-120;lines.forEach(l=>{x.fillText(l,90,y);y+=size*1.42})
  x.font=`600 34px ${F}`;x.fillStyle='#ffd99a';x.fillText('『'+book.t+'』 '+(book.a||''),90,y+28)
- x.font=`500 26px ${F}`;x.fillStyle='#ffffffb0';x.fillText([c.name,c.at?new Date(c.at).toLocaleDateString('ko-KR'):'',c.done?'★ 문장 완성':''].filter(Boolean).join('  ·  '),90,y+80)
+ x.font=`500 26px ${F}`;x.fillStyle='#ffffffb0';x.fillText([c.name,c.at?new Date(c.at).toLocaleDateString('ko-KR'):'',c.done?'문장 완성':''].filter(Boolean).join('  ·  '),90,y+80)
  if(c.note){x.font=`500 28px ${F}`;x.fillStyle='#ffffffd8';const n=wrapLines(x,'— '+c.note,900).slice(0,3);let ny=90;x.fillStyle='#00000055';x.fillRect(60,60,960,n.length*42+60);x.fillStyle='#fff';n.forEach(l=>{x.fillText(l,90,ny);ny+=42})}
  x.font=`800 26px ${F}`;x.fillStyle=book.c||'#ffcf6b';x.fillText('책마을',90,1350-80)
  return cv.toDataURL('image/jpeg',.92)
