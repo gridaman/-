@@ -204,9 +204,10 @@
     var library=[],walkingTo=null,readerActive=false,zoom=1,press={},held={},labels=[],terrainRay=new THREE.Raycaster()
     var pieces=[houses,beams,roofs,chimneys,doors,windows,porches],multiples=[1,4,1,1,1,2,1],chunks=[]
     var startPoint=player.position.clone()
+    var modelCache={}
     function buildStreet(list){
       library=list
-      chunks.forEach(function(m){world.remove(m);if(m.geometry===roofs.geometry)m.material.dispose();m.dispose&&m.dispose()})
+      chunks.forEach(function(m){world.remove(m);})
       chunks=[];labels.forEach(function(el){el.remove()});labels=[]
       pieces.forEach(function(m){m.visible=false})
       if(!list.length)return
@@ -216,20 +217,21 @@
       })
       var old=new THREE.Matrix4(),move=new THREE.Matrix4(),tmp=new THREE.Matrix4()
       function base(v){return new THREE.Matrix4().compose(new THREE.Vector3(v[0],terrainY(v[0],v[1]),v[1]),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),v[3]),new THREE.Vector3(v[2],v[2]*(v[4]||1),v[2]))}
-      pieces.forEach(function(src,n){
-        var mult=multiples[n],m=new THREE.InstancedMesh(src.geometry,src.material,mult*list.length)
-        m.castShadow=m.receiveShadow=true;m.frustumCulled=false
-        if(n===2){m.material=mat(0xffffff,.9)}
-        positions.forEach(function(v,i){
-          move.copy(base(v)).multiply(old.copy(base(cottages[0])).invert())
-          for(var k=0;k<mult;k++){
-            src.getMatrixAt(k,tmp);tmp.premultiply(move)
-            if((n===2&&list[i].p<35)||(n===3&&list[i].p<100)||(n===6&&list[i].p<50))tmp.makeScale(0,0,0)
-            m.setMatrixAt(i*mult+k,tmp)
-          }
-          if(n===2)m.setColorAt(i,new THREE.Color(list[i].c).convertSRGBToLinear())
-        })
-        m.userData.mult=mult;world.add(m);chunks.push(m)
+      var edition=labels,loader=new THREE.GLTFLoader()
+      positions.forEach(function(v,i){
+        var book=list[i],style=book.design,asset='kit/building_'+style.id+'_'+style.hue+'.gltf'
+        if(!modelCache[asset])modelCache[asset]=new Promise(function(resolve,reject){loader.load(asset,function(file){resolve(file.scene)},undefined,reject)})
+        modelCache[asset].then(function(src){
+          if(labels!==edition)return
+          var house=src.clone(true),bounds=new THREE.Box3().setFromObject(house),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3())
+          var k=Math.min(8.5/Math.max(size.x,size.z),11.6/size.y),height=.56+.44*book.p/100
+          var holder=new THREE.Group()
+          house.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z))
+          holder.add(house);holder.scale.set(k,k*height,k)
+          holder.rotation.y=v[3];holder.position.set(v[0],terrainY(v[0],v[1])-.1,v[1])
+          holder.traverse(function(m){if(m.isMesh){m.castShadow=m.receiveShadow=true;m.userData.bookIndex=i}})
+          world.add(holder);chunks.push(holder)
+        }).catch(function(){delete modelCache[asset];if(labels===edition)labels[i].textContent=book.t+' · 입장';})
       })
       positions.forEach(function(v,i){
         var el=document.createElement('button')
@@ -267,8 +269,8 @@
       points.delete(e.pointerId);gap=0
       if(!beginTap||Math.hypot(e.clientX-beginTap[0],e.clientY-beginTap[1])>5)return
       terrainRay.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
-      var hits=terrainRay.intersectObjects(chunks,false)
-      if(hits.length){var h=hits[0];window.openVolume(library[Math.floor(h.instanceId/h.object.userData.mult)]);return}
+      var hits=terrainRay.intersectObjects(chunks,true)
+      if(hits.length){var h=hits[0];window.openVolume(library[h.object.userData.bookIndex]);return}
       for(var d=1;d<120;d+=.45){var p=terrainRay.ray.at(d,new THREE.Vector3());if(p.y<=terrainY(p.x,p.z)){walkingTo=p;break}}
     })
     canvas.addEventListener('wheel',function(e){e.preventDefault();zoom=THREE.MathUtils.clamp(zoom*Math.exp(e.deltaY*.001),.48,2.6)},{passive:false})
