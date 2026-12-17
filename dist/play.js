@@ -85,69 +85,88 @@ function beamMat(color,opacity){return new THREE.ShaderMaterial({transparent:tru
  fragmentShader:'uniform vec3 uColor;uniform float uOpacity;varying vec2 vUv;varying float vEdge;void main(){float a=smoothstep(0.0,0.12,vUv.y)*pow(1.0-vUv.y,1.6)*smoothstep(0.0,0.7,vEdge)*uOpacity;gl_FragColor=vec4(uColor*a,a);}'})}
 function lighten(hex,k){return '#'+new THREE.Color(hex).lerp(new THREE.Color('#ffffff'),k).getHexString()}
 
-// Book-specific symbols drawn from the book's own words (title, description, subjects, saved sentences)
-const EMBLEMS=[
- [/장미|꽃|rose|flower|garden/i,'q/Flower_3_Group',{w:3}],[/우물|well/i,'medieval/building_well_blue',{w:4.5}],
- [/별|우주|행성|star|planet|cosmos|space/i,'space/rock_A',{w:1.8,y:6,anim:{spin:.6,bob:.9,amp:.7}}],
- [/여우|숲|나무|forest|tree/i,'q/CommonTree_3',{h:8}],[/버섯|요정|마법|magic|fairy|wizard/i,'q/Mushroom_Laetiporus',{w:2.2}],
- [/전쟁|칼|검|기사|war|sword|knight/i,'dungeon/sword_shield',{w:2.4}],[/보물|황금|금화|treasure|gold/i,'dungeon/chest_gold',{w:2.2}],
- [/요리|음식|부엌|식탁|cook|food|kitchen/i,'restaurant/pot_A_stew',{w:1.8}],[/술|여관|맥주|tavern|beer/i,'dungeon/keg_decorated',{w:2}],
- [/죽음|무덤|유령|death|ghost|grave/i,'halloween/gravestone',{h:2}],[/탐정|살인|추리|사건|detective|murder|mystery/i,'halloween/lantern_standing',{h:2.4,glow:0xffb54a}],
- [/여행|길|모험|journey|travel|adventure/i,'medieval/tent',{w:4}],[/도시|거리|city|street/i,'city/streetlight',{h:6}],
- [/자동차|택시|car|taxi/i,'city/car_taxi',{w:4.5}],[/로켓|우주선|rocket|spaceship/i,'space/lander_A',{w:4}],
- [/바다|섬|배|항해|sea|ocean|ship|island/i,'medieval/waterlily_A',{w:2.2}],[/바람|하늘|구름|wind|sky|cloud/i,'medieval/cloud_small',{w:4,y:12,anim:{bob:.5,amp:.8}}],
- [/촛불|기도|신|candle|pray|god/i,'halloween/candle_triple',{h:1.2,glow:0xffc070}],[/책|도서관|book|library/i,'furniture/book_set',{w:2.2}],
- [/유전자|생물|진화|gene|evolution|biology/i,'q/Plant_1_Big',{w:3}],[/새|알|bird|egg/i,'q/Bush_Common_Flowers',{w:3}]]
+// Book emblems: one giant real object (Poly Haven, CC0) that says what the book is about.
+// id, model, label, description the AI compares with the book, explicit words that settle it
+const BOOK_EMBLEMS=[
+ ['suitcase','vintage_suitcase','여행 가방','여행, 떠남, 낯선 곳, 길 위, 이동, 여정, 휴가',/여행|떠나|여정|이방인|낯선 곳|travel|journey|trip/i],
+ ['compass','seadogs_compass','나침반','모험, 탐험, 항해, 방향, 길 찾기, 선택, 미지의 세계',/모험|탐험|항해|나침|adventure|explor|voyage/i],
+ ['magnifier','magnifying_glass_01','돋보기','추리, 탐정, 수수께끼, 범죄, 단서, 사건, 미스터리, 수사',/추리|탐정|미스터리|살인|범인|수사|단서|detective|mystery|murder|crime/i],
+ ['chemistry','chemistry_set','실험 도구','과학, 실험, 화학, 생물학, 유전자, 진화, 연구, 분자',/유전자|진화|생물학|화학|실험|분자|DNA|gene|evolution|biolog|chemi/i],
+ ['pocketwatch','vintage_pocket_watch','회중시계','시간, 기억, 과거, 회상, 순간, 세월, 잃어버린 날들',/시간|세월|회상|추억|time|memory|memoir/i],
+ ['grandclock','vintage_grandfather_clock_01','괘종시계','역사, 세대, 가문, 오래된 집, 시대, 왕조, 연대기',/역사|세대|가문|왕조|연대기|history|dynasty|century/i],
+ ['cake','strawberry_chocolate_cake','케이크','요리, 음식, 맛, 부엌, 디저트, 식탁, 빵, 레시피',/요리|음식|맛집|식탁|레시피|빵|디저트|food|cook|recipe|kitchen/i],
+ ['bust','marble_bust_01','대리석 흉상','철학, 사유, 고전, 지혜, 인간, 자아, 내면, 성장, 깨달음',/철학|사유|자아|내면|깨달|고전|지혜|philosoph|wisdom|self/i],
+ ['ukulele','Ukulele_01','우쿨렐레','음악, 노래, 리듬, 밴드, 축제, 가수, 악기',/음악|노래|가수|밴드|악기|music|song|band/i],
+ ['camera','Camera_01','카메라','사진, 시선, 장면, 기록, 풍경, 예술, 관찰',/사진|카메라|photo|camera/i],
+ ['oillamp','vintage_oil_lamp','기름 램프','시, 밤, 별, 고요, 그리움, 서정, 부끄러움, 기도, 불빛',/시집|시인|그리움|서정|poem|poet|poetry/i],
+ ['spinningwheel','spinning_wheel_01','물레','동화, 옛이야기, 마법, 공주, 전설, 요정, 운명',/동화|공주|마법|전설|요정|옛이야기|fairy|tale|legend|magic/i],
+ ['shell','lambis_shell','소라','바다, 섬, 파도, 해변, 여름, 바닷가, 물결',/바다|섬|파도|해변|바닷|ocean|sea|island|beach/i],
+ ['whale','bronze_whale_statue','고래 조각','고래, 거대한 존재, 깊은 바다, 집착, 항해, 선원',/고래|심해|whale|moby/i],
+ ['binocular','vintage_binocular','쌍안경','우주, 별, 천문, 관측, 은하, 하늘, 탐사, 과학 교양',/우주|천문|은하|행성|별의|관측|cosmos|universe|galaxy|astronom|planet/i],
+ ['postcard','postcard_set_01','엽서','편지, 사랑, 연애, 안부, 그리운 사람, 고백',/편지|연애|고백|letter|romance|love/i],
+ ['lightbulb','lightbulb_01','전구','아이디어, 혁신, 발명, 창의, 자기계발, 성공, 생각의 힘',/아이디어|혁신|발명|창의|성공|자기계발|idea|innovat|invent|creativ/i],
+ ['laptop','classic_laptop','노트북','기술, 컴퓨터, 인공지능, 디지털, 미래, 스타트업, 데이터',/인공지능|컴퓨터|디지털|코딩|데이터|스타트업|computer|digital|software|startup|\bAI\b/i],
+ ['alarm','alarm_clock_01','자명종','습관, 아침, 일상, 루틴, 생산성, 시간 관리',/습관|아침|루틴|생산성|habit|routine|productiv/i],
+ ['shield','kite_shield','기사의 방패','전쟁, 기사, 용기, 판타지, 영웅, 전투, 왕국, 용',/전쟁|기사|영웅|전투|판타지|왕국|용사|war|knight|hero|fantasy|battle|dragon/i],
+ ['horse','horse_statue_01','말 조각','말, 초원, 자유, 질주, 서부, 기마',/말을 타|초원|기수|카우보이|horse|cowboy/i],
+ ['teaset','tea_set_01','찻주전자','에세이, 일상, 위로, 대화, 쉼, 오후, 산문, 마음',/위로|에세이|산문|쉼|대화|essay|comfort/i],
+ ['wateringcan','watering_can_metal_01','물뿌리개','돌봄, 꽃, 장미, 정원, 길들임, 어린 마음, 소중한 것',/장미|정원|돌보|길들|어린 왕자|rose|garden|petit prince/i],
+ ['lion','lion_head','사자 조각','권력, 왕, 정치, 지도자, 제국, 위엄',/권력|정치|지도자|군주|제국|power|politic|empire|king/i],
+ ['duck','rubber_duck_toy','고무 오리','어린이, 동심, 놀이, 유머, 웃음, 그림책',/동심|어린이|그림책|유머|child|kids|humor/i],
+ ['cat','concrete_cat_statue','고양이 조각','고양이, 반려동물, 고독, 도시의 밤, 관찰자',/고양이|cat\b|cats/i],
+ ['elephant','carved_wooden_elephant','코끼리 조각','동물, 자연, 생태, 아시아, 거대한 생명, 기억',/코끼리|동물|생태|elephant|animal|wildlife/i],
+ ['projector','filmstrip_projector_8mm','영사기','영화, 극장, 영상, 연극, 무대, 감독',/영화|극장|연극|무대|감독|cinema|movie|film|theater/i],
+ ['chalkboard','standing_chalkboard_01','칠판','배움, 학교, 교육, 수학, 공부, 경제, 강의, 지식',/학교|교육|수학|공부|경제|강의|선생|school|math|econom|lesson/i]]
+const EMBLEM_BY=Object.fromEntries(BOOK_EMBLEMS.map(e=>[e[0],e]))
+const GENRE_EMBLEM={소설:'postcard',시:'oillamp',에세이:'teaset',과학:'chemistry',인문:'bust',역사:'grandclock',판타지:'shield',추리:'magnifier',자기계발:'lightbulb',예술:'camera'}
+function emblemOf(book){
+ if(book.em&&EMBLEM_BY[book.em])return EMBLEM_BY[book.em]
+ const text=[book.t,book.tags,book.summary].filter(Boolean).join(' ')
+ return BOOK_EMBLEMS.find(e=>e[4].test(text))||EMBLEM_BY[GENRE_EMBLEM[book.g]]||EMBLEM_BY.postcard
+}
+window.bookEmblems=BOOK_EMBLEMS.map(([id,model,label,desc,re])=>({id,model,label,desc,re}))
+window.emblemOf=b=>{const e=emblemOf(b);return {id:e[0],model:e[1],label:e[2],desc:e[3]}}
+window.lightEmblem=em=>lightEmblem(em)
+// shared studio lighting for the Poly Haven emblems, as in the three.js glTF examples
+function lightEmblem(o){window.__roomEnv?.().then(env=>{if(!env)return;o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{x.envMap=env;x.envMapIntensity=.9;x.needsUpdate=true})})})}
 
-// ───────────────────────── 1. dress a building for its reading level and its book
+// ───────────────────────── 1. a building as a small diorama: plinth, house, one giant emblem, level sign
+function plinth(w,d,col){
+ const r=Math.min(w,d)*.22,s=new THREE.Shape(),x=-w/2,y=-d/2
+ s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y)
+ const geo=new THREE.ExtrudeGeometry(s,{depth:6,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelSegments:3,curveSegments:10})
+ geo.rotateX(-Math.PI/2);geo.translate(0,-5.2,0)
+ const top=new THREE.Color(col),m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:top.clone().lerp(new THREE.Color(0xffffff),.12),roughness:.9}))
+ m.receiveShadow=true;m.castShadow=true;m.userData.plinth=true;return m
+}
 window.dressBuilding=async function(g,book,c,main,s){
- const L=c.level,r=seeded(book.t+'#dress'),hx=s.x/2,z0=s.z/2-1,jobs=[],col=book.c||'#e08a52'
- // sign with title, author, level stars
- const sign=new THREE.Group();sign.position.set(hx+3.4,0,z0+5.2);sign.rotation.y=-.35;g.add(sign)
- jobs.push(put(sign,'halloween/post',0,0,{h:6}))
- const plate=board([{text:book.t,size:74},{text:book.a||'',size:40,weight:500,color:'#6c5a4a'},{text:'★'.repeat(L)+'☆'.repeat(5-L)+'  Lv.'+L,size:44,color:'#d38a12'},{text:(window.pageText?window.pageText(book):book.p+'%')+' 읽음',size:36,weight:600,color:'#3c8a64'}],{bg:lighten(col,.78),edge:col,size:5.4,h:440,top:56})
- plate.position.set(0,4.6,.35);sign.add(plate)
- if(L===0){
-  jobs.push(put(g,'medieval/building_scaffolding',0,-1,{w:s.x*1.18,h:s.y*1.05}))
-  jobs.push(put(g,'medieval/resource_lumber',-hx-2.5,z0+2,{w:3.2}),put(g,'medieval/crate_A_big',hx+.5,z0+1.5,{w:1.8}),put(g,'medieval/ladder',-hx+1,z0+.5,{h:5,ry:.3}),put(g,'medieval/resource_stone',-hx-1,z0+5,{w:2.4}))
- }
- if(L>=2){
-  for(let k=0;k<3;k++)jobs.push(put(g,'q/RockPath_Round_Wide',(r()-.5)*.6,z0+2.6+k*2.5,{w:2.6,ry:r()*3}))
-  for(const sx of [-1,1]){
-   for(let k=0;k<2;k++)jobs.push(put(g,'medieval/fence_wood_straight',sx*(4.6+k*3.4),z0+7.2,{w:3.4}))
-   jobs.push(put(g,'halloween/post_lantern',sx*2.6,z0+7.4,{h:4.6,glow:0xffc36a,gi:1}))
-  }
- }
- if(L>=3){
-  for(const sx of [-1,1])jobs.push(put(g,'medieval/flag_'+c.hue,sx*(hx+1.4),z0-.6,{h:8,tint:lighten(col,.2)}))
-  for(let k=0;k<5;k++)jobs.push(put(g,'q/Flower_'+(k%2?3:4)+'_Group',(r()<.5?-1:1)*(3.5+r()*5),z0+3.5+r()*3,{w:2.2}))
-  jobs.push(put(g,'medieval/building_home_A_'+c.hue,-(hx+7.5),-3,{w:7.5,ry:.45}))
-  jobs.push(put(g,'halloween/bench_decorated',4.8,z0+4.4,{w:2.6,ry:-.5}))
- }
- if(L>=4){
-  jobs.push(put(g,'medieval/building_tower_B_'+c.hue,hx+8,-5,{w:6.5}))
-  const warm=new THREE.PointLight(0xffb45a,1.4,26,1.8);warm.position.set(0,4,z0+3);g.add(warm)
-  drift(g,{count:W.weakGPU?20:46,w:30,d:24,h:10,y0:1,sprite:'disc',size:.45,color:'#ffd27a',add:true,vy:.1,bob:.6,sway:.5,twinkle:true,rand:r,z:2})
- }
+ const L=c.level,r=seeded(book.t+'#dress'),hx=s.x/2,hz=s.z/2,col=book.c||'#e08a52',jobs=[]
+ const E=emblemOf(book)
+ // giant emblem beside the house, growing with the level (capped so it never swallows the house)
+ const eh=Math.max(5,s.y*[.4,.55,.62,.7,.78,.86][L])
+ let em=await put(g,'ph/'+E[1],0,0,{h:eh,ry:-.5+(r()-.5)*.3}),ew=6,ed=6
+ if(em){let es=em.userData.size;const cap=Math.max(s.x,s.z)*1.7,big=Math.max(es.x,es.z);if(big>cap){const k=cap/big;em.scale.multiplyScalar(k);es=es.clone().multiplyScalar(k)}
+  ew=es.x;ed=es.z;em.position.set(hx+ew/2+.5,0,-hz*.1)
+  lightEmblem(em);if(L>=5){em.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color(0xffb84a);m.material.emissiveIntensity=.18}})}}
+ // plinth enclosing house, emblem and the sign in front, in the book colour
+ const x0=-hx-4,x1=hx+ew+3.5,z0=-Math.max(hz,ed/2)-3.5,z1=hz+9
+ const W2=x1-x0,D2=z1-z0,base=plinth(W2,D2,col);base.position.set((x0+x1)/2,0,(z0+z1)/2);g.add(base)
+ // level sign: title, then one big level number and five pips
+ const sign=new THREE.Group();sign.position.set(-hx+1,0,hz+5);sign.rotation.y=.2;g.add(sign)
+ jobs.push(put(sign,'halloween/post',0,0,{h:6.4}))
+ const plate=board([{text:book.t,size:64},{text:'Lv.'+L,size:120,color:L>=5?'#c27a0c':'#b0492a'},{text:'●'.repeat(L)+'○'.repeat(5-L),size:46,weight:500,color:'#5e554a'}],{bg:'#fdfbf7',edge:col,size:6,h:460,top:44})
+ plate.position.set(0,5.4,.35);sign.add(plate)
+ if(L===0)jobs.push(put(g,'medieval/building_scaffolding',0,-1,{w:s.x*1.15,h:s.y*1.05}))
  if(L>=5){
-  const top=s.y+2.6
-  jobs.push(put(g,'furniture/book_set',0,-1,{w:3.6,y:top,tint:0xffe6a0,glow:0xffa820,gi:.55,anim:{spin:.5,bob:1.1,amp:.5}}))
-  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow(),color:0xffc84a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(10,10,1);halo.position.set(0,top+1.5,-1);halo.userData.anim=(dt,t)=>{halo.material.opacity=.75+Math.sin(t*2)*.2};g.add(halo)
-  drift(g,{count:W.weakGPU?40:110,w:22,d:22,h:top+12,y0:0,sprite:'spark1',size:1.1,color:'#ffd56a',add:true,vy:1.4,sway:.4,twinkle:true,rand:r,z:-1})
-  jobs.push(put(g,'dungeon/chest_gold',-3.4,z0+5.2,{w:2.2,ry:.4}))
-  for(const sx of [-1,1])jobs.push(put(g,'dungeon/banner_patternA_yellow',sx*3.2,z0+.4,{h:4.2}))
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow(),color:0xffc84a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(eh*.9,eh*.9,1);halo.position.copy(em?em.position:new THREE.Vector3(hx+3,0,0));halo.position.y=eh*.55;halo.userData.anim=(dt,t)=>{halo.material.opacity=.55+Math.sin(t*2)*.15};g.add(halo)
+  drift(g,{count:W.weakGPU?30:80,w:W2,d:D2,h:s.y+8,y0:0,sprite:'spark1',size:1,color:'#ffd56a',add:true,vy:1.2,sway:.4,twinkle:true,rand:r,z:0})
  }
- // symbols of this particular book
- const text=[book.t,book.summary,book.tags,...(book.q||[])].join(' ')
- let n=0
- for(const [re,name,o] of EMBLEMS){if(n>=3||!re.test(text))continue
-  const sx=n%2?1:-1,x=sx*(hx+3+r()*2),z=z0+(n===2?9.5:2.5)+r()*2
-  jobs.push(put(g,name,n===2?(r()-.5)*6:x,z,{...o,ry:r()*6}));n++}
- // one floating lantern for every sentence completed in its world
- const done=(book.q||[]).filter(q=>{const c=cards()[keyOf(book,q)];return c?.log?.length||c?.note}).length
- for(let k=0;k<Math.min(done,10);k++){const ph=k/Math.max(1,done)*Math.PI*2
-  jobs.push(put(g,'halloween/lantern_hanging',0,0,{h:1.4,glow:0xffc46a,gi:1.2,anim:{orbit:{r:hx+4.5,speed:.18,phase:ph,y:s.y*.55+k%3}}}))}
+ // one lantern for each saved sentence that carries a note
+ const noted=(book.q||[]).filter(q=>{const k=cards()[keyOf(book,q)];return k?.log?.length||k?.note}).length
+ for(let k=0;k<Math.min(noted,8);k++){const ph=k/Math.max(1,noted)*Math.PI*2
+  jobs.push(put(g,'halloween/lantern_hanging',0,0,{h:1.4,glow:0xffc46a,gi:1.2,anim:{orbit:{r:hx+5,speed:.18,phase:ph,y:s.y*.55+k%3}}}))}
  await Promise.all(jobs)
+ return {plinth:base,emblem:E[2],front:z1,side:Math.max(-x0,x1)}
 }
 
 // ───────────────────────── 2. genre districts

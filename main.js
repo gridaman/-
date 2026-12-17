@@ -1,10 +1,11 @@
 import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook} from './books.js'
-import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,createElement} from 'lucide'
+import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
-import {readSentence,classifyBook,describe,warm,onProgress,aiReady} from './ai.js'
+import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
 document.querySelectorAll('[data-i]').forEach(e=>e.prepend(createElement(icons[e.dataset.i])))
+const DEMO_EM={'어린 왕자':'wateringcan','코스모스':'binocular','여행의 이유':'suitcase','서시':'oillamp','데미안':'bust','이기적 유전자':'chemistry'}
 let books=JSON.parse(localStorage.grove||'null')||[
 ['어린 왕자','앙투안 드 생텍쥐페리','소설','#ed7655',[150,150],['가장 중요한 건 눈에 보이지 않아.','사막이 아름다운 건 어딘가에 우물을 숨기고 있기 때문이야.'],'planet'],
 ['코스모스','칼 세이건','과학','#608ed4',[533,720],['우리는 별의 물질로 만들어졌다.'],'observatory'],
@@ -12,7 +13,7 @@ let books=JSON.parse(localStorage.grove||'null')||[
 ['서시','윤동주','시','#e885a2',[160,160],['죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를.','오늘 밤에도 별이 바람에 스치운다.'],'windmill'],
 ['데미안','헤르만 헤세','소설','#c9a227',[84,240],['새는 알에서 나오려고 투쟁한다. 알은 세계이다.'],null],
 ['이기적 유전자','리처드 도킨스','과학','#7a9e3a',[76,632],['우리는 생존 기계다. 유전자라는 이기적인 분자를 보존하도록 맹목적으로 프로그램된 로봇 운반자다.'],null]
-].map(([t,a,g,c,[read,total],q,k])=>({t,a,g,c,p:Math.round(read/total*100),read,total,q,k,kBy:k?'preset':null,demo:true}))
+].map(([t,a,g,c,[read,total],q,k])=>({t,a,g,c,p:Math.round(read/total*100),read,total,q,k,kBy:k?'preset':null,demo:true,em:DEMO_EM[t],emBy:'preset'}))
 // reading progress in pages: total > 0 means pages are tracked, p (%) follows them
 const pageOf=b=>b.total>0?Math.min(b.total,Math.max(0,b.read??Math.round(b.total*b.p/100))):null
 function pageText(b){const r=pageOf(b);return r==null?b.p+'%':r+' / '+b.total+'쪽'}
@@ -93,6 +94,11 @@ function loadTrail(){village(null,true)}
 // AI reads each book once to choose its building and surroundings
 async function readBooks(){
  let changed=false
+ for(const b of books){if(b.emBy||!books.includes(b)||!window.bookEmblems)continue
+  if(b.demo&&DEMO_EM[b.t]){b.em=DEMO_EM[b.t];b.emBy='preset';changed=true;continue}
+  const e=await pickEmblem(b,window.bookEmblems).catch(()=>null);if(!e)break
+  b.em=e.id;b.emBy=e.by;changed=true
+ }
  for(const b of books){if(b.kBy==='ai'||!books.includes(b))continue
   const r=await classifyBook(b).catch(()=>null);if(!r)break
   if(b.kBy!=='preset')b.k=r.k
@@ -204,7 +210,7 @@ $('close').onclick=()=>$('modal').close()
 function ico(e,icon,dot){if(icon)e.prepend(createElement(icon));else if(dot){const d=document.createElement('span');d.className='dot';d.style.background=dot;e.prepend(d)}return e}
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
 function avatarPicker(){show('아바타 바꾸기','<div class=avatars id=avs></div><p style="font-size:12px;color:var(--muted)">캐릭터 KayKit Adventurers (CC0)</p>');(window.avatars?.()||[]).forEach(a=>{const e=document.createElement('button');e.className=a.on?'on':'';e.innerHTML='<b></b><small></small>';e.querySelector('b').textContent=a.name;e.querySelector('small').textContent=a.note;e.onclick=()=>{window.setAvatar(a.key);$('modal').close();toast(a.name+'(으)로 바꿨어요')};$('avs').append(e)})}
-$('info').onclick=()=>show('책마을 산책법','<p>책은 장르별 구역에 모여 있어요. 독서 진도를 기록하면 건물이 단계별로 자라요: 터 다지기 → 첫 벽돌(1%) → 정원과 등불(25%) → 깃발과 별채(50%) → 빛나는 서재 탑(75%) → 완독의 왕관(100%).</p><p>건물 안은 그 책의 기록 보관실이에요. 벽의 액자에는 남긴 문장이 걸려 있고, 액자를 누르면 그 문장에 날짜와 쪽수를 붙여 감상을 덧붙일 수 있어요. 다시 읽을 때마다 적으면 생각이 바뀐 흔적이 시간순으로 쌓여요. 책상에 놓인 감상 일지에는 책 전체에 대한 생각을 남겨요.</p><p>내 서재에서 책을 검색하고 읽는 중·완독으로 나눠 보거나 구역별로 찾아 바로 그 건물로 갈 수 있어요.</p><p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물 문 앞에 서거나 건물을 누르면 “문 안으로 들어갈까요?”가 떠요. 들어가면 책의 내용으로 꾸민 방이 있고, 벽에는 남긴 문장이 액자로 걸려 있어요.</p><p>액자를 누르면 AI가 그 문장의 맥락과 분위기(장소·시간·날씨·계절·감정·속도)를 읽어 문장마다 다른 세계를 만들어요. AI는 브라우저 안에서만 실행되고 문장은 어디에도 전송되지 않아요.</p><p>책을 추가하면 AI가 제목·소개·주제어를 읽어 건물의 콘셉트를 정해요. 표지 색은 깃발과 지붕 계열을, 독서 진도는 건물 높이를 정해요.</p><p>마을 The Wild Between · 하늘·바다·스프라이트 three.js 예제 · 건축·가구 KayKit · 식물 Quaternius · 문장 AI multilingual-e5-small</p>')
+$('info').onclick=()=>show('책마을 산책법','<p>책은 장르마다 색이 다른 구역에 모여 있어요. 지도 버튼을 누르면 모든 구역과 책이 한눈에 보이고, 누르면 그곳으로 가요.</p><p>집 옆의 커다란 물건은 그 책을 상징해요. 진도를 기록하면 Lv.0부터 Lv.5까지 오르며 물건이 커지고, 완독하면 금빛으로 빛나요.</p><p>건물 안은 그 책의 기록 보관실이에요. 벽의 액자에는 남긴 문장이 걸려 있고, 액자를 누르면 그 문장에 날짜와 쪽수를 붙여 감상을 덧붙일 수 있어요. 다시 읽을 때마다 적으면 생각이 바뀐 흔적이 시간순으로 쌓여요. 책상에 놓인 감상 일지에는 책 전체에 대한 생각을 남겨요.</p><p>내 서재에서 책을 검색하고 읽는 중·완독으로 나눠 보거나 구역별로 찾아 바로 그 건물로 갈 수 있어요.</p><p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물 문 앞에 서거나 건물을 누르면 “문 안으로 들어갈까요?”가 떠요. 들어가면 책의 내용으로 꾸민 방이 있고, 벽에는 남긴 문장이 액자로 걸려 있어요.</p><p>액자를 누르면 AI가 그 문장의 맥락과 분위기(장소·시간·날씨·계절·감정·속도)를 읽어 문장마다 다른 세계를 만들어요. AI는 브라우저 안에서만 실행되고 문장은 어디에도 전송되지 않아요.</p><p>책을 추가하면 AI가 제목·소개·주제어를 읽어 건물의 콘셉트를 정해요. 표지 색은 깃발과 지붕 계열을, 독서 진도는 건물 높이를 정해요.</p><p>마을 The Wild Between · 하늘·바다·스프라이트 three.js 예제 · 건축·가구 KayKit · 식물 Quaternius · 문장 AI multilingual-e5-small</p>')
 $('shelf').onclick=()=>shelf()
 // bookshelf: search, status filter, sort, grouped by district (genre); jump straight to a building or into its archive
 const shelfView={f:'all',sort:'recent',q:''}
@@ -242,6 +248,36 @@ function shelf(){
  draw()
 }
 {const fb=document.createElement('button');fb.id='find';fb.setAttribute('aria-label','내 서재');fb.append(createElement(Search),'서재');fb.onclick=()=>shelf();$('add').before(fb)}
+// village map: districts as coloured zones along the path, every book as a pin, click to travel
+function villageMap(){
+ const W=window.__wild,D=W?.districts?.()||[],labels=W?.labels?.()||[]
+ if(!D.length)return toast('마을을 불러오는 중이에요')
+ const zMax=D[0].z0,zMin=D[D.length-1].z1,PAD=60,VW=1000,VH=560
+ const xs=[];for(let z=zMax;z>=zMin;z-=4)xs.push(W.pathX(z))
+ const xMid=(Math.min(...xs)+Math.max(...xs))/2
+ const sx=(VW-2*PAD)/(zMax-zMin),U=z=>PAD+(zMax-z)*sx,V=x=>VH/2+(x-xMid)*sx*1.1
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`)
+ const el=(t,a,p=svg)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e}
+ for(const d of D){const info=window.genreInfo?.(d.g)||{name:d.g,color:'#888'},x0=U(d.z0)+4,x1=U(d.z1)-4,cx=W.pathX((d.z0+d.z1)/2)
+  const g=el('g',{class:'zone'});g.onclick=()=>{close();village(d.books[0])}
+  el('rect',{x:x0,y:V(cx-58),width:x1-x0,height:V(cx+64)-V(cx-58),rx:28,fill:info.color},g)
+  const t=el('text',{x:(x0+x1)/2,y:V(cx-58)+34,class:'zname'},g);t.textContent=info.name
+  const c=el('text',{x:(x0+x1)/2,y:V(cx+64)-18,class:'zcount'},g);c.textContent=d.books.length+'권'}
+ el('path',{d:xs.map((x,i)=>(i?'L':'M')+U(zMax-i*4).toFixed(1)+' '+V(x).toFixed(1)).join(' '),class:'road'})
+ for(const lb of labels){if(!lb.book||!lb.site)continue
+  const [x,z]=lb.site,b=lb.book,g=el('g',{class:'pin',transform:`translate(${U(z)},${V(x)})`});g.onclick=e=>{e.stopPropagation();close();village(b)}
+  el('circle',{r:15,class:'pinbg'},g);el('circle',{r:9,fill:b.c},g)
+  const lv=el('text',{y:4.5,class:'pinlv'},g);lv.textContent=window.bookLevel?.(b.p)??0
+  const t=el('text',{y:34,class:'pint'},g);t.textContent=b.t
+  const s=el('text',{y:50,class:'pins'},g);s.textContent=(window.emblemOf?.(b).label||'')+' · '+pageText(b)}
+ const p=W.player.position,me=el('g',{class:'me',transform:`translate(${U(p.z)},${V(p.x)})`});el('circle',{r:7},me);const mt=el('text',{y:-14},me);mt.textContent='나'
+ const box=document.createElement('div');box.id='map';box.innerHTML='<header><b>책마을 지도</b><span>구역이나 책을 누르면 그곳으로 가요</span><button aria-label="닫기">닫기</button></header>'
+ box.append(svg);document.body.append(box);stop()
+ function close(){box.remove();removeEventListener('keydown',esc,true)}
+ const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};addEventListener('keydown',esc,true)
+ box.querySelector('button').onclick=close
+}
+{const mb=document.createElement('button');mb.id='mapBtn';mb.setAttribute('aria-label','마을 지도');mb.append(createElement(MapIcon),'지도');mb.onclick=()=>inside?toast('마을에서 볼 수 있어요'):villageMap();$('find').before(mb)}
 $('notes').onclick=()=>gallery()
 function gallery(only=null){
  const all=play()?.cards()||{},list=books.flatMap(b=>b.q.map((q,i)=>({b,q,i,c:all[play()?.keyOf(b,q)]||{}}))).filter(o=>!only||o.b===only)
@@ -273,17 +309,19 @@ function detail(b,i){
 // quick reading-progress record → the building upgrades in front of you
 function progress(b){
  const L=play()?.levels||[],lv=p=>window.bookLevel?.(p)??0,T=b.total>0?b.total:0
- show('독서 진도 기록',`<p style="margin:2px 0 8px;font-weight:600">『${b.t.replace(/[<>&]/g,'')}』</p><p class=pagebig><b id=pnow></b><span id=pof></span></p><p style="margin:0;color:var(--muted)" id=plv></p><div class=lvbar><i id=pbar></i></div>
- <div class=line style="align-items:center;gap:6px"><input type=number inputmode=numeric id=pread min=0 placeholder="읽은 쪽" style="width:7em"><span>/</span><input type=number inputmode=numeric id=ptotal min=0 placeholder="총 쪽수" style="width:7em"><span>쪽</span></div>
- <div class=line id=pquick style="flex-wrap:wrap;gap:6px"></div><input type=range id=prange min=0 max=100 value=${b.p}><div class=lvlist id=plist></div><button class=primary id=psave>기록하고 건물 키우기</button>`)
+ show('독서 진도 기록',`<p class=sub>『${esc(b.t)}』</p>
+ <div class=lvhero><b id=plvnum></b><span id=plvname></span></div><div class=steps id=psteps></div><small class=pnext id=pnext></small>
+ <div class=pageform><div class=line><input type=number inputmode=numeric id=pread min=0 placeholder="읽은 쪽"><span>/</span><input type=number inputmode=numeric id=ptotal min=0 placeholder="총 쪽수"><span>쪽</span></div><span id=pof></span></div>
+ <div class=line id=pquick style="flex-wrap:wrap;gap:4px"></div><input type=range id=prange min=0 max=100 value=${b.p}><span id=pnow hidden></span><button class=primary id=psave>기록하기</button>`)
  const R=$('pread'),Tt=$('ptotal'),G=$('prange')
  if(T){Tt.value=T;R.value=pageOf(b)}
  const pct=()=>+Tt.value>0?Math.round(Math.min(+Tt.value,Math.max(0,+R.value||0))/+Tt.value*100):+G.value
- const draw=()=>{const v=pct(),l=lv(v),t=+Tt.value;G.value=v
-  $('pnow').textContent=t>0?Math.min(t,Math.max(0,+R.value||0))+'쪽':v+'%';$('pof').textContent=t>0?' / '+t+'쪽 · '+v+'%':' · 총 쪽수를 넣으면 쪽 단위로 기록해요'
-  $('plv').textContent='Lv.'+l+' '+(L[l]?.name||'')+(L[l+1]?' · 다음 단계까지 '+(t>0?Math.max(0,Math.ceil(t*L[l+1].at/100)-(+R.value||0))+'쪽':(L[l+1].at-v)+'%'):'');$('pbar').style.width=v+'%'
-  $('plist').replaceChildren(...L.map((x,k)=>{const d=document.createElement('div');d.className=k<=l?'on':k===l+1?'next':'';d.textContent='Lv.'+k+' '+x.name+' ('+(t>0?Math.ceil(t*x.at/100)+'쪽':x.at+'%')+') · '+x.gain;return d}))
-  $('psave').textContent=l>lv(b.p)?'기록하고 Lv.'+l+'로 업그레이드':'기록하기'}
+ const draw=()=>{const v=pct(),l=lv(v),t=+Tt.value,r=Math.min(t,Math.max(0,+R.value||0));G.value=v;G.hidden=t>0
+  $('plvnum').textContent='Lv.'+l;$('plvname').textContent=L[l]?.name||''
+  $('psteps').replaceChildren(...L.slice(1).map((x,k)=>{const lo=L[k].at,hi=x.at,f=Math.max(0,Math.min(1,(v-lo)/Math.max(1,hi-lo)));const d=document.createElement('i');d.style.setProperty('--f',(l>=k+1?1:f)*100+'%');d.title='Lv.'+(k+1)+' '+x.name;return d}))
+  $('pnext').textContent=L[l+1]?'Lv.'+(l+1)+'까지 '+(t>0?Math.max(0,Math.ceil(t*L[l+1].at/100)-r)+'쪽':(L[l+1].at-v)+'%')+' 남았어요':'완독했어요'
+  $('pof').textContent=t>0?v+'%':'총 쪽수를 넣으면 쪽 단위로 기록해요'
+  $('psave').textContent=l>lv(b.p)?'기록하고 Lv.'+l+'로 올리기':'기록하기'}
  G.oninput=()=>{if(+Tt.value>0)R.value=Math.round(+Tt.value*G.value/100);draw()}
  R.oninput=Tt.oninput=draw
  for(const [label,fn] of [['+10쪽',()=>R.value=(+R.value||0)+10],['+30쪽',()=>R.value=(+R.value||0)+30],['+50쪽',()=>R.value=(+R.value||0)+50],['다 읽었어요',()=>{if(+Tt.value>0)R.value=Tt.value;else G.value=100}]]){const e=row(label,()=>{fn();if(+Tt.value>0)R.value=Math.min(+Tt.value,+R.value);draw()},$('pquick'));e.style.cssText='width:auto;flex:none;padding:7px 12px;font-size:13px;margin:0'}
@@ -315,7 +353,7 @@ const RP=$('readPages'),TP=$('totalPages')
 const syncPct=()=>{if(+TP.value>0)range.value=Math.round(Math.min(+TP.value,Math.max(0,+RP.value||0))/+TP.value*100);$('percent').textContent=+TP.value>0?Math.min(+TP.value,+RP.value||0)+' / '+TP.value+'쪽 · '+range.value+'%':range.value+'%'}
 RP.oninput=TP.oninput=syncPct
 range.oninput=()=>{if(+TP.value>0)RP.value=Math.round(+TP.value*range.value/100);syncPct()};syncPct()
-$('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]},from=b?(window.bookLevel?.(b.p)??0):null;Object.assign(o,{summary:"",tags:"",url:"",source:"",...chosen,t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});setPages(o,RP.value,TP.value);o.upd=Date.now();if(!(+TP.value>0))o.p=+range.value;if(!b)books.push(o);if(!b||o.t!==b.t||chosen.summary)o.kBy=null;markDay();$('modal').close();village(o);const to=window.bookLevel?.(o.p)??0;if(from==null||to>from)window.celebrate?.(o,from,to);else toast('독서 기록을 저장했어요');readBooks()}
+$('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]},from=b?(window.bookLevel?.(b.p)??0):null;Object.assign(o,{summary:"",tags:"",url:"",source:"",...chosen,t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});setPages(o,RP.value,TP.value);o.upd=Date.now();if(!o.demo){delete o.em;delete o.emBy;setTimeout(()=>readBooks(),300)}if(!(+TP.value>0))o.p=+range.value;if(!b)books.push(o);if(!b||o.t!==b.t||chosen.summary)o.kBy=null;markDay();$('modal').close();village(o);const to=window.bookLevel?.(o.p)??0;if(from==null||to>from)window.celebrate?.(o,from,to);else toast('독서 기록을 저장했어요');readBooks()}
 let chosen={summary:b?.summary||'',tags:b?.tags||'',source:b?.source||'',url:b?.url||''},serial=0
 const preview=()=>{
  let d=design({...chosen,t:$('title').value,g:$('genre').value,c:paint.value})

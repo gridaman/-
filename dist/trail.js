@@ -237,6 +237,22 @@
         zc-=Math.floor((n-1)/2)*38+30;gi+=n
       }
       districts=gates
+      // each district is painted on the ground in its own colour, with a soft rim, so zones read at a glance
+      gates.forEach(function(gt,k){
+        var last=gt.z-20-Math.floor((gt.n-1)/2)*38,z0=gt.z+8,z1=last-24
+        gt.z0=z0;gt.z1=z1
+        var info=window.genreInfo?window.genreInfo(gt.g):{color:'#7d8a6a'},col=new THREE.Color(info.color)
+        var nx=36,nz=Math.max(8,Math.round((z0-z1)/3)),pos=[],cols=[],idx=[]
+        for(var iz=0;iz<=nz;iz++){var zz=z0+(z1-z0)*iz/nz,cx=pathX(zz)
+          for(var ix=0;ix<=nx;ix++){var u=ix/nx,xx=cx-58+116*u+5,yy=terrainY(xx,zz)+.18
+            var ex=Math.min(u,1-u)*2,ez=Math.min(iz/nz,1-iz/nz)*2,edge=Math.min(ex*4,ez*3,1)
+            var rim=edge<1&&edge>.5?1:0,a=edge*.6+rim*.38
+            pos.push(xx,yy,zz);var c=rim?col.clone().multiplyScalar(.7):col.clone().multiplyScalar(.92);cols.push(c.r,c.g,c.b,Math.min(.92,a))}}
+        for(iz=0;iz<nz;iz++)for(ix=0;ix<nx;ix++){var q=iz*(nx+1)+ix;idx.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1)}
+        var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,4));geo.setIndex(idx);geo.computeVertexNormals()
+        var zone=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
+        zone.receiveShadow=true;zone.renderOrder=1;world.add(zone);chunks.push(zone)
+      })
       gates.forEach(function(gt){
         var gx=pathX(gt.z),gb=terrainY(gx,gt.z);clearZone(gx,gt.z,9)
         if(!window.composeDistrict)return
@@ -259,6 +275,9 @@
         make.then(function(r){
           if(buildEdition!==edition)return
           var holder=r.group;holder.rotation.y=ry;holder.position.set(x,base,z)
+          // a diorama plinth sits on the highest ground under it and reaches down into the slope
+          var pl=null;holder.traverse(function(m){if(m.userData&&m.userData.plinth)pl=m})
+          if(pl){holder.updateMatrixWorld(true);var bb=new THREE.Box3().setFromObject(pl),mt=-1e9;for(var ix=0;ix<=5;ix++)for(var iz=0;iz<=5;iz++)mt=Math.max(mt,terrainY(bb.min.x+(bb.max.x-bb.min.x)*ix/5,bb.min.z+(bb.max.z-bb.min.z)*iz/5));holder.position.y=mt-1.05+.35}
           holder.traverse(function(m){if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.bookIndex=i}})
           world.add(holder);chunks.push(holder)
           el.site[5]=r.hx;el.site[6]=r.hz
@@ -406,7 +425,7 @@
     Object.assign(bridge,{THREE:THREE,scene:scene,world:world,field:field,ground:ground,player:player,camera:camera,renderer:renderer,assetForest:assetForest,skyDome:skyDome,skyUniforms:skyUniforms,hemi:hemi,sun:sun,fill:fill,moon:moon,sunDisc:sunDisc,waterMat:waterMat,lake:lake,motes:motes,leaves:leaves,petalTrail:petalTrail,shaftDust:shaftDust,mountainMesh:mountainMesh,compositeMat:compositeMat,lightShafts:lightShafts,
       env:{night:envNight,weather:envWeather,sunDir:envSunDir,sunColor:envSunColor,skyColor:envSkyColor,groundColor:envGroundColor,fogColor:envFogColor,fogDensity:envFogDensity},
       weakGPU:weakGPU,softwareGPU:softwareGPU,hash:hash,noise:latticeNoise,pathX:pathX,styleToon:styleToon,toonRamp:toonRamp,offset:CHARACTER_GROUND_OFFSET,
-      surfaceY:function(x,z){return surfaceY(x,z)},labels:function(){return labels},districts:function(){return districts},body:body,motion:function(){return {moving:moving,run:run,blend:moveBlend}},renderFrame:function(){renderFrame()},chunks:function(){return chunks},library:function(){return library},
+      surfaceY:function(x,z){return surfaceY(x,z)},labels:function(){return labels},districts:function(){return districts},pathX:function(z){return pathX(z)},body:body,motion:function(){return {moving:moving,run:run,blend:moveBlend}},renderFrame:function(){renderFrame()},chunks:function(){return chunks},library:function(){return library},
       excursion:function(){return excursion},setNight:function(b){night=!!b},setWeather:function(w){weather=weatherTarget=w},clearZone:clearZone,
       yaw:function(v){if(v!=null)yaw=v;return yaw},pitch:function(v){if(v!=null)pitch=v;return pitch},zoomLevel:function(v){if(v!=null)zoom=v;return zoom},halt:halt,
       arrive:arrive,leave:leaveField})

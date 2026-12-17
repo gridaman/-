@@ -81,3 +81,16 @@ export function describe(R){
  const chips=[['feel',feel],['place',place],['time',time],['weather',weather],['season',top(R.season,1)[0]]].map(([a,[k,w]])=>lab(a,k).replace(/(이|가|을|를|은|는)? ?(넘치는|고인|번지는|머무는|깃든|타오르는|움트는|남은|비추는)$/,'')+' '+Math.round(w*100)+'%')
  return {name,chips}
 }
+
+// Picks the giant emblem for a book: explicit words first, otherwise the closest description by meaning.
+const emblemVecs=new Map()
+export async function pickEmblem(b,list){
+ const text=[b.t,b.a,b.tags,b.summary,...(b.q||[]).slice(0,3)].filter(Boolean).join('. ')
+ const hit=list.find(e=>e.re.test([b.t,b.tags,b.summary].filter(Boolean).join(' ')))
+ if(hit)return {id:hit.id,by:'words'}
+ const v=await embed(text.slice(0,900));if(!v)return null
+ let best=null,bs=-1
+ for(const e of list){let ev=emblemVecs.get(e.id);if(!ev){ev=await embed(e.label+': '+e.desc);if(!ev)return null;emblemVecs.set(e.id,ev)}
+  let d=0;for(let i=0;i<v.length;i++)d+=v[i]*ev[i];if(d>bs){bs=d;best=e.id}}
+ return {id:best,by:'ai',score:bs}
+}
