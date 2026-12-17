@@ -136,7 +136,7 @@ function plinth(w,d,col){
  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y)
  const geo=new THREE.ExtrudeGeometry(s,{depth:6,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelSegments:3,curveSegments:10})
  geo.rotateX(-Math.PI/2);geo.translate(0,-5.2,0)
- const top=new THREE.Color(col),m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:top.clone().lerp(new THREE.Color(0xffffff),.12),roughness:.9}))
+ const top=new THREE.Color(col),mat=W.styleToon&&W.toonRamp?W.styleToon(new THREE.MeshToonMaterial({color:top.clone().convertSRGBToLinear(),gradientMap:W.toonRamp}),false,true):new THREE.MeshStandardMaterial({color:top,roughness:.9}),m=new THREE.Mesh(geo,mat)
  m.receiveShadow=true;m.castShadow=true;m.userData.plinth=true;return m
 }
 window.dressBuilding=async function(g,book,c,main,s){

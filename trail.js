@@ -209,7 +209,7 @@
     var buildEdition=null
     function hideInstance(im,i){im.setMatrixAt(i,hiddenMatrix)}
     function applyClear(im){
-      if(!clearZones.length||!im.isInstancedMesh)return
+      if(!clearZones.length||!im.isInstancedMesh||im.name==='district-hedges')return
       var m=new THREE.Matrix4(),p=new THREE.Vector3(),changed=false
       for(var i=0;i<im.count;i++){im.getMatrixAt(i,m);p.setFromMatrixPosition(m);for(var k=0;k<clearZones.length;k++){var zc=clearZones[k];if(Math.hypot(p.x-zc[0],p.z-zc[1])<zc[2]){hideInstance(im,i);changed=true;break}}}
       if(changed)im.instanceMatrix.needsUpdate=true
@@ -237,22 +237,20 @@
         zc-=Math.floor((n-1)/2)*38+30;gi+=n
       }
       districts=gates
-      // each district is painted on the ground in its own colour, with a soft rim, so zones read at a glance
-      gates.forEach(function(gt,k){
-        var last=gt.z-20-Math.floor((gt.n-1)/2)*38,z0=gt.z+8,z1=last-24
-        gt.z0=z0;gt.z1=z1
-        var info=window.genreInfo?window.genreInfo(gt.g):{color:'#7d8a6a'},col=new THREE.Color(info.color)
-        var nx=36,nz=Math.max(8,Math.round((z0-z1)/3)),pos=[],cols=[],idx=[]
-        for(var iz=0;iz<=nz;iz++){var zz=z0+(z1-z0)*iz/nz,cx=pathX(zz)
-          for(var ix=0;ix<=nx;ix++){var u=ix/nx,xx=cx-58+116*u+5,yy=terrainY(xx,zz)+.18
-            var ex=Math.min(u,1-u)*2,ez=Math.min(iz/nz,1-iz/nz)*2,edge=Math.min(ex*4,ez*3,1)
-            var rim=edge<1&&edge>.5?1:0,a=edge*.6+rim*.38
-            pos.push(xx,yy,zz);var c=rim?col.clone().multiplyScalar(.7):col.clone().multiplyScalar(.92);cols.push(c.r,c.g,c.b,Math.min(.92,a))}}
-        for(iz=0;iz<nz;iz++)for(ix=0;ix<nx;ix++){var q=iz*(nx+1)+ix;idx.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1)}
-        var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,4));geo.setIndex(idx);geo.computeVertexNormals()
-        var zone=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
-        zone.receiveShadow=true;zone.renderOrder=1;world.add(zone);chunks.push(zone)
-      })
+      // each district is fenced by a low hedge in its own colour, with an open gap where the path enters
+      gates.forEach(function(gt){var last=gt.z-20-Math.floor((gt.n-1)/2)*38;gt.z0=gt.z+8;gt.z1=last-24})
+      ;(function(){var segs=[];gates.forEach(function(gt,k){var info=window.genreInfo?window.genreInfo(gt.g):{color:'#7d8a6a'}
+        var add=function(x,z,ry,len){segs.push({x:x,z:z,ry:ry,len:len,c:info.color})}
+        var cross=function(z){var cx=pathX(z);for(var u=-56;u<=62;u+=4.2){if(Math.abs(u)<8)continue;add(cx+u,z,0,4)}}
+        cross(gt.z0);if(k===gates.length-1)cross(gt.z1)
+        for(var z=gt.z0-2;z>gt.z1+2;z-=4.2){var cx=pathX(z);add(cx-58,z,Math.PI/2,4);add(cx+64,z,Math.PI/2,4)}})
+        var geo=new THREE.BoxGeometry(1,1,1);geo.translate(0,.5,0)
+        var hm=styleToon(new THREE.MeshToonMaterial({gradientMap:toonRamp}),false,true),hedge=new THREE.InstancedMesh(geo,hm,segs.length),d=new THREE.Object3D(),col=new THREE.Color()
+        segs.forEach(function(sg,i){d.position.set(sg.x,terrainY(sg.x,sg.z)-.2,sg.z);d.rotation.set(0,sg.ry,0);d.scale.set(sg.len+.15,1.5,1.3);d.updateMatrix();hedge.setMatrixAt(i,d.matrix);col.set(sg.c).convertSRGBToLinear().multiplyScalar(.7);hedge.setColorAt(i,col)})
+        hedge.castShadow=true;hedge.receiveShadow=true;hedge.name='district-hedges';world.add(hedge);chunks.push(hedge)
+        gates.forEach(function(gt){var cx=pathX(gt.z0);[-1,1].forEach(function(sd){var px=cx+sd*8.5,post=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,7,12),new THREE.MeshStandardMaterial({color:0xfdf6ea,roughness:.6}));post.position.set(px,terrainY(px,gt.z0)+3.3,gt.z0);world.add(post);chunks.push(post)
+          var flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshStandardMaterial({color:(window.genreInfo?window.genreInfo(gt.g).color:'#888'),side:THREE.DoubleSide,roughness:.7}));flag.position.set(px+sd*1.35,terrainY(px,gt.z0)+5.9,gt.z0);flag.userData.anim=true;world.add(flag);chunks.push(flag)})})
+      })()
       gates.forEach(function(gt){
         var gx=pathX(gt.z),gb=terrainY(gx,gt.z);clearZone(gx,gt.z,9)
         if(!window.composeDistrict)return
@@ -428,7 +426,7 @@
       surfaceY:function(x,z){return surfaceY(x,z)},labels:function(){return labels},districts:function(){return districts},pathX:function(z){return pathX(z)},body:body,motion:function(){return {moving:moving,run:run,blend:moveBlend}},renderFrame:function(){renderFrame()},chunks:function(){return chunks},library:function(){return library},
       excursion:function(){return excursion},setNight:function(b){night=!!b},setWeather:function(w){weather=weatherTarget=w},clearZone:clearZone,
       yaw:function(v){if(v!=null)yaw=v;return yaw},pitch:function(v){if(v!=null)pitch=v;return pitch},zoomLevel:function(v){if(v!=null)zoom=v;return zoom},halt:halt,
-      arrive:arrive,leave:leaveField})
+      arrive:arrive,leave:leaveField,parts:{terrain:terrain,grassNear:grassNear,grassFar:grassFar,assetForest:assetForest,lake:lake,stream:stream,bloom:compositeMat,mountains:mountainMesh}})
 
     window.trail={
       arrive:arrive,leave:leaveField,inside:function(){return excursion},viewName:()=>['산책','조감도','눈높이'][cameraMode],

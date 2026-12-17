@@ -240,34 +240,62 @@ small.empty{display:block;margin:4px 0 12px;line-height:1.6}
 #pof{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 #pquick{margin:12px 0 16px}
 
-/* ── village map: islands on a night-blue sea, the one place the chrome gives way to colour */
-#map{position:fixed;inset:0;z-index:20;background:#1c2657;color:#fdf6ea;display:flex;flex-direction:column;animation:sheet .3s var(--ease)}
+/* ── village map: one tidy island on a soft lavender ground */
+#map{position:fixed;inset:0;z-index:20;background:#b9a6d9;color:#2b2238;display:flex;flex-direction:column;animation:sheet .3s var(--ease)}
 #map header{position:static;display:flex;align-items:baseline;gap:12px;padding:20px 24px;pointer-events:auto}
-#map header b{font-size:20px;color:#ffd84a}
-#map header span{font-size:13px;color:#aab3d8}
-#map header button{margin-left:auto;background:#2a3670;color:#fdf6ea;border-color:rgba(255,255,255,.1);box-shadow:none}
+#map header b{font-size:20px;color:#2b2238}
+#map header span{font-size:13px;color:#4d3f63}
+#map header button{margin-left:auto;background:#fff;color:#2b2238;border:0;box-shadow:0 2px 0 rgba(43,34,56,.15)}
 #map svg{flex:1;width:100%;height:100%;touch-action:none;cursor:grab}
 #map svg:active{cursor:grabbing}
-#map .wave{fill:none;stroke:#3a4a8f;stroke-width:2;stroke-linecap:round}
-#map .ferry{fill:none;stroke:#fdf6ea;stroke-width:2.5;stroke-dasharray:1 10;stroke-linecap:round;opacity:.5}
-#map .island{cursor:pointer}
-#map .island .land{stroke:#14193d;stroke-width:3;transition:filter .15s var(--ease)}
-#map .island:hover .land{filter:brightness(1.08)}
-#map .shadow{fill:#10163a}
-#map .shore{fill:none;stroke:rgba(253,246,234,.35);stroke-width:2;stroke-dasharray:3 8;stroke-linecap:round}
-#map .ink{stroke:#14193d;stroke-width:2.2;stroke-linejoin:round}
-#map .win{opacity:.9}
-#map .house{cursor:pointer;transition:transform .15s var(--ease)}
-#map .house:hover .ink{stroke:#ffd84a}
-#map .lv{font:800 12px var(--font);fill:#14193d;text-anchor:middle}
-#map .title{font:800 14px var(--font);fill:#fdf6ea;text-anchor:middle;paint-order:stroke;stroke:#14193d;stroke-width:4px;stroke-linejoin:round}
-#map .em{font:600 11px var(--font);fill:#fdf6ea;text-anchor:middle;paint-order:stroke;stroke:#14193d;stroke-width:3px;opacity:.9}
-#map .iname{font:900 26px var(--font);fill:#ffd84a;text-anchor:middle;letter-spacing:.02em;paint-order:stroke;stroke:#1c2657;stroke-width:5px}
-#map .icount{font:600 13px var(--font);fill:#aab3d8;text-anchor:middle}
-#map .me path{fill:#ff5a4f;stroke:#fdf6ea;stroke-width:2.5}#map .me text{font:800 11px var(--font);fill:#fff;text-anchor:middle}
-#map .boat path{stroke:#14193d;stroke-width:2;stroke-linejoin:round}
-#map .compass path{fill:#ff5a4f;stroke:#fdf6ea;stroke-width:2}#map .compass text{font:800 13px var(--font);fill:#fdf6ea;text-anchor:middle}
+#map .earth{fill:#6e4a36}#map .cliff{fill:#8e6447}#map .grass{fill:#a6d98b}
+#map .roads rect,#map .roads line{fill:none;stroke:#d8efc6;stroke-width:16;stroke-linecap:round}
+#map .tree .trunk{fill:#8e6447}#map .tree .leaf{fill:#5fae62}#map .tree .leaf2{fill:#7cc28a}
+#map .shade{fill:rgba(43,60,30,.18)}
+#map .plot{cursor:pointer}#map .plot>rect{transition:filter .15s var(--ease)}#map .plot:hover>rect{filter:brightness(1.04)}
+#map .ptag{font:800 16px var(--font);fill:#fff;text-anchor:middle}
+#map .pcount{font:700 13px var(--font);fill:#2b2238;opacity:.55;text-anchor:end}
+#map .bld{cursor:pointer}
+#map .win{fill:#ffd36b}
+#map .star{fill:#ffcf3f;stroke:#b8860b;stroke-width:1}
+#map .tag rect,#map .tag path{fill:#fff}
+#map .tag{filter:drop-shadow(0 2px 0 rgba(43,34,56,.14))}
+#map .bld:hover .tag rect,#map .bld:hover .tag path{fill:#fff6d6}
+#map .t1{font:800 14px var(--font);fill:#2b2238;text-anchor:middle}
+#map .t2{font:600 11px var(--font);fill:#6b5d80;text-anchor:middle}
+#map .me circle{fill:#e2553f;stroke:#fff;stroke-width:3}#map .me text{font:800 11px var(--font);fill:#fff;text-anchor:middle}
 #mapBtn{padding:10px 14px;font-size:14px}
 @media (max-width:640px){#mapBtn{font-size:0;gap:0}}
 #door .linkish{display:block;margin-top:6px;padding:0;background:none;border:0;box-shadow:none;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #pclose{margin-top:4px}
+
+/* ── district banner when you walk in */
+#zoneBanner{position:fixed;top:78px;left:50%;z-index:6;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 20px 12px 16px;background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(31,27,22,.14);transform:translate(-50%,-12px);opacity:0;pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+#zoneBanner.show{opacity:1;transform:translate(-50%,0)}
+#zoneBanner i{grid-row:span 2;width:12px;height:36px;border-radius:6px}
+#zoneBanner b{font-size:18px;color:var(--ink)}
+#zoneBanner span{font-size:13px;color:var(--muted)}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.theme{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:var(--raised);border:2px solid transparent;cursor:pointer;font-weight:600;color:var(--ink)}
+.theme.on{border-color:var(--accent)}
+.theme i{display:block;height:64px;border-radius:10px}
+.theme[data-k=town] i{background:linear-gradient(180deg,#dfe7ea 0 42%,#d9cdb8 42%);background-image:linear-gradient(180deg,#dfe7ea 0 42%,transparent 42%),repeating-linear-gradient(90deg,#d9cdb8 0 22px,#cbbfa9 22px 24px)}
+.theme[data-k=pastel] i{background:linear-gradient(180deg,#bfe3dd 0 42%,#cfe5c4 42%)}
+.theme[data-k=meadow] i{background:linear-gradient(180deg,#91afa8 0 42%,#3f6a2c 42%)}
+
+/* ── reading quests */
+.quests{display:flex;flex-direction:column;gap:10px;margin:12px 0 8px}
+.quest{padding:14px 16px;border-radius:14px;background:var(--raised);border:1px solid rgba(31,27,22,.06)}
+.quest .qhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.quest b{font-size:16px;color:var(--ink)}
+.quest small{color:var(--muted);font-size:12px}
+.quest p{margin:6px 0 0;color:var(--ink2);line-height:1.55}
+.quest.done{background:color-mix(in srgb,var(--moss) 9%,var(--card))}
+.quest.done b::before{content:'✓ ';color:var(--moss)}
+.quest.locked{opacity:.55}
+.quest .qback{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card)}
+.quest .entryform{margin-top:10px}
+.entry.person{position:relative;padding-right:64px}
+.entry.person small{font-weight:700;color:var(--ink);font-size:14px}
+.entry.person .x{position:absolute;right:8px;top:10px;padding:4px 10px;font-size:12px;background:none;border:0;box-shadow:none;color:var(--muted)}
+.pform{margin-top:8px}.pform input:first-child{flex:0 0 32%}

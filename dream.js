@@ -350,6 +350,23 @@ function noteTexture(title,sub){
  x.textBaseline='alphabetic';x.fillStyle='#2a221b';x.font='700 32px '+KR;x.fillText(title,30,80);x.font='500 19px '+KR;x.fillStyle='#7b7266';x.fillText(sub,284,80)
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t
 }
+// the room's quest board: progress on the reading quests and the people noted so far, in chalk
+function boardTexture(book,old,ratio=1.3){
+ const cv=old?.image||document.createElement('canvas'),Wd=520,Hd=Math.round(520*(old?.userData?.ratio||ratio));cv.width=Wd;cv.height=Hd;const x=cv.getContext('2d')
+ x.fillStyle='#2f4a3c';x.fillRect(0,0,Wd,Hd)
+ const st=window.questState?.(book)||[],n=st.filter(q=>q.done).length,line=Math.min(58,(Hd-260)/Math.max(7,st.length+4))
+ x.fillStyle='#f4efe2';x.font='700 40px '+KR;x.fillText('읽기 퀘스트',34,70);x.fillStyle='#ffd84a';x.fillText(n+'/'+(st.length||6),Wd-34-x.measureText(n+'/6').width,70)
+ x.font='500 30px '+KR
+ st.forEach((q,i)=>{const y=130+i*line;x.fillStyle=q.done?'#ffd84a':q.open?'#f4efe2':'rgba(244,239,226,.36)';x.fillText((q.done?'✓  ':q.open?'○  ':'·  ')+q.title+(q.open||q.done?'':'  · Lv.'+q.lv),34,y)})
+ let y=130+st.length*line+20;x.strokeStyle='rgba(244,239,226,.35)';x.lineWidth=2;x.beginPath();x.moveTo(34,y);x.lineTo(Wd-34,y);x.stroke()
+ x.fillStyle='#f4efe2';x.font='700 32px '+KR;x.fillText('인물 수첩',34,y+52)
+ x.font='500 27px '+KR;const ppl=(book.people||[]).slice(0,4)
+ if(!ppl.length){x.fillStyle='rgba(244,239,226,.55)';x.fillText('아직 적은 인물이 없어요',34,y+98)}
+ ppl.forEach((p,i)=>{x.fillStyle='#f4efe2';x.fillText('· '+p.name.slice(0,12),34,y+98+i*42)})
+ x.fillStyle='rgba(244,239,226,.62)';x.font='500 24px '+KR;x.fillText('눌러서 퀘스트 하기',34,Hd-34)
+ if(old){old.needsUpdate=true;return old}
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.userData={ratio};return t
+}
 // Poly Haven HDRI (CC0) through three.js RGBELoader + PMREMGenerator, as in the r128 glTF examples
 let envP=null
 function roomEnv(){
@@ -431,6 +448,29 @@ window.enterRoom=async function(book,opts={}){
   const em=await put(ped,'ph/'+E.model,0,0,{h:2.6,y:1.3,ry:-.5});if(em)window.lightEmblem?.(em)
   const spot=new THREE.PointLight(0xfff0d8,.9,8,2);spot.position.set(0,5,1.5);ped.add(spot)
   const tag=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.62),new THREE.MeshBasicMaterial({map:noteTexture(E.label,E.desc),toneMapped:false}));tag.position.set(0,.7,1.42);ped.add(tag)}
+ // quest board on its stand, angled toward the middle of the room
+ const qb=new THREE.Group();qb.position.set(-7.4,0,-3.2);qb.rotation.y=.62;g.add(qb)
+ const stand=await put(qb,'ph/standing_chalkboard_01',0,0,{h:5.2})
+ const bs=stand?stand.userData.size:new THREE.Vector3(3,5.2,1),map=boardTexture(book)
+ // the chalk sheet is laid on the front face of the model's own board: its four front-most corners
+ const board={material:{map}}
+ let bm=null;stand?.traverse(m=>{if(m.isMesh&&/board$/.test(m.material.name||''))bm=m})
+ if(bm){qb.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(qb.matrixWorld).invert(),P=bm.geometry.attributes.position,pts=[]
+  // the board is a thin box: its big faces lie across its thinnest axis; take the face that looks into the room
+  bm.geometry.computeBoundingBox();const gs=bm.geometry.boundingBox.getSize(new THREE.Vector3()),ax=gs.x<gs.y?(gs.x<gs.z?'x':'z'):(gs.y<gs.z?'y':'z')
+  const toQ=v=>v.clone().applyMatrix4(bm.matrixWorld).applyMatrix4(inv)
+  // corners of the board's own bounding box, on each side of its thin axis
+  const bb=bm.geometry.boundingBox,o=['x','y','z'].filter(k=>k!==ax),face=v=>[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>{const p=new THREE.Vector3();p[ax]=v;p[o[0]]=a?bb.max[o[0]]:bb.min[o[0]];p[o[1]]=b?bb.max[o[1]]:bb.min[o[1]];return toQ(p)})
+  const A=face(bb.max[ax]),B=face(bb.min[ax]),zA=A.reduce((s,p)=>s+p.z,0)/4,zB=B.reduce((s,p)=>s+p.z,0)/4
+  const front=(zA>zB?A:B).slice(0,4),top=front.slice().sort((a,b)=>b.y-a.y),[t1,t2]=top.slice(0,2).sort((a,b)=>a.x-b.x),[b1,b2]=top.slice(2).sort((a,b)=>a.x-b.x)
+  const n=new THREE.Vector3().subVectors(t2,t1).cross(new THREE.Vector3().subVectors(b1,t1)).normalize();if(n.z<0)n.negate()
+  const inset=(p,c)=>p.clone().lerp(c,.06).addScaledVector(n,.03),ctr=t1.clone().add(t2).add(b1).add(b2).multiplyScalar(.25)
+  const ratio=t1.distanceTo(b1)/t1.distanceTo(t2);if(Math.abs(ratio-map.userData.ratio)>.02){map.userData.ratio=ratio;boardTexture(book,map)}
+  const q=[inset(t1,ctr),inset(t2,ctr),inset(b1,ctr),inset(b2,ctr)],geo=new THREE.BufferGeometry()
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(q.flatMap(v=>[v.x,v.y,v.z]),3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));geo.setIndex([0,2,1,1,2,3])
+  qb.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,toneMapped:false,side:THREE.DoubleSide})))}
+ const qhit=new THREE.Mesh(new THREE.BoxGeometry(bs.x,bs.y,1.6),new THREE.MeshBasicMaterial({visible:false}));qhit.position.y=bs.y/2;qhit.userData.frame=-3;qb.add(qhit);hits.push(qhit)
+ window.refreshRoomBoard=b=>{if(roomState?.book===b)boardTexture(b,board.material.map)}
  frames.push(...hits)
  const lamp=new THREE.PointLight(spec.light,1.2,26,1.6);lamp.position.set(0,6,1);g.add(lamp)
  const lamp2=new THREE.PointLight(spec.light,.6,20,2);lamp2.position.set(-6,3,-3);g.add(lamp2)
