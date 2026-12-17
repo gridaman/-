@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {BookOpen,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,createElement} from 'lucide'
+import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
-const $=id=>document.getElementById(id), icons={BookOpen,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
+const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
 document.querySelectorAll('[data-i]').forEach(e=>e.prepend(createElement(icons[e.dataset.i])))
 let books=JSON.parse(localStorage.grove||'null')||[
 ['어린 왕자','앙투안 드 생텍쥐페리','소설','#ed7655',100,['가장 중요한 건 눈에 보이지 않아.']],
@@ -11,7 +11,7 @@ let books=JSON.parse(localStorage.grove||'null')||[
 ['여행의 이유','김영하','에세이','#38a68c',53,['낯선 곳에서 나의 일상을 돌아본다.']],
 ['서시','윤동주','시','#e885a2',100,['죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를.']]
 ].map(([t,a,g,c,p,q])=>({t,a,g,c,p,q,demo:true}))
-const scene=new T.Scene,cam=new T.OrthographicCamera(-10,10,7,-7,.1,160),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+let scene=new T.Scene,cam=new T.OrthographicCamera(-10,10,7,-7,.1,160),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 document.body.append(r.domElement);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
 scene.background=new T.Color('#98d47b')
 let sun=new T.DirectionalLight(0xffefcf,2.05);sun.position.set(-10,20,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20});sun.shadow.normalBias=.035
@@ -29,6 +29,132 @@ ball(.27*s,1.8,0,.35,.92,.34,cream,0,0,-s*.13);ball(.27*s,1.82,.08,.19,.67,.23,'
 ball(.235*s,1.16,.5,.098,.145,.082,dark);ball(.36*s,1.01,.44,.18,.095,.065,'#ff9990');ball(.2*s,.16,.08,.34,.32,.44,cream);ball(.41*s,.56,.12,.24,.4,.27,cream);ball(.075*s,1.0,.523,.17,.04,.04,dark,0,0,s*.32)}
 ball(0,1.055,.55,.105,.072,.06,dark);soft(0,.59,-.35,.63,.56,.34,'#bc5e32');return end()}
 let player=bunny();cam.position.set(0,1.6,5);cam.lookAt(0,1.32,0);cam.zoom=6;cam.right=7;cam.left=-7;r.setSize(180,180,false);cam.updateProjectionMatrix();r.render(scene,cam);$('portrait').src=r.domElement.toDataURL();cam.zoom=1
+cam=new T.PerspectiveCamera(54,1,.08,110)
+let yaw=0,pitch=.19,dist=7,mode=0,anim=[],current=0,drag=new Map(),moved=false,prevGap=0
+const mix=new T.AnimationMixer(scene),pi=Math.PI
+function float(o,amp=.22,speed=1,spin=0){
+let base=o.position.y,offset=random()*6
+anim.push(t=>{o.position.y=base+Math.sin(t*speed+offset)*amp;o.rotation.y=spin?t*spin:o.rotation.y})
+}
+function star(x,y,z,size,color=gold){
+let sh=new T.Shape
+for(let j=0;j<10;j++){let a=j*pi/5,r=j%2?.52:1;sh[j?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
+sh.closePath();shape(new T.ExtrudeGeometry(sh,{depth:.21,bevelSize:.07,bevelThickness:.07,bevelSegments:2}),x,y,z,size,size,size,color)
+}
+function sky(night=false,sunset=false){
+let cv=document.createElement('canvas');cv.width=4;cv.height=512;let c=cv.getContext('2d'),g=c.createLinearGradient(0,0,0,512)
+let colors=night?['#0f1441','#3c458a','#bb89bd']:sunset?['#7761b6','#ff9990','#ffd69a']:['#43aaf6','#8cdafa','#ffe8bd']
+colors.forEach((v,i)=>g.addColorStop(i*.5,v));c.fillStyle=g;c.fillRect(0,0,4,512)
+scene.background?.dispose?.();let tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;scene.background=tex;scene.fog=new T.Fog(colors[2],inside?12:16,inside?34:46)
+sun.intensity=night?1.1:2.05
+}
+function clouds(){
+for(let j=0;j<16;j++){let a=j*2.4,o=begin(Math.cos(a)*21,5+random()*7,Math.sin(a)*21)
+for(let k=-2;k<=2;k++)ball(k*1.28,0,0,3,1+random()*2.2,2.6,'#fff7ef')
+end();float(o,.42,.42)}
+}
+function particles(night,rain=false,snow=false){
+let geo=new T.BufferGeometry,xyz=[],n=rain?420:190
+for(let j=0;j<n;j++)xyz.push(random()*26-13,random()*14,random()*26-13)
+geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+let obj=new T.Points(geo,new T.PointsMaterial({color:rain?'#9edaff':snow?'#ffffff':night?'#fff391':'#ffbfce',size:rain?.045:.075,transparent:true,opacity:.85}))
+scene.add(obj);anim.push((t,dt)=>{let a=geo.attributes.position;for(let j=0;j<n;j++){a.setY(j,(a.getY(j)+14-dt*(rain?8:night?.12:.69))%14);a.setX(j,a.getX(j)+Math.sin(t+j)*dt*.35)}a.needsUpdate=true;obj.position.z=focus.z})
+}
+function railway(){
+sky();clouds();particles(false)
+begin()
+for(let i=-12;i<=12;i++){
+let x=i*2.6;box(x,3.9,-10,2.61,.48,1.8,'#ac6455');box(x,4.2,-10,2.61,.2,1.95,'#ffcc81')
+if(i%2){soft(x,2,-10,.69,4,1.5,cream);soft(x,3.45,-10,1.2,.52,1.7,wood)}
+box(x,4.52,-9.1,.064,.56,.064,wood);box(x,4.68,-9.1,2.62,.06,.06,wood)
+}
+for(let j=0;j<35;j++){let a=j*2.4;ball(Math.sin(a)*30,0,Math.cos(a)*30,11,5+random()*14,12,j%2?'#69af98':'#76c48d')}
+end()
+let train=begin(0,4.65,-10)
+for(let j=-1;j<=1;j++){
+let x=j*5.25
+soft(x,.9,0,5.12,2,1.69,'#ff899a');soft(x,1.18,0,5.14,1.17,1.73,cream);soft(x,1.91,0,5.11,.38,1.8,'#ed687e')
+for(let k=-2;k<=2;k++){let d=x+k*.93
+soft(d,1.24,0,.78,.78,1.77,'#375579');soft(d,1.31,0,.64,.52,1.79,'#85c5dc');if(k%2)disc(d,-.1,0,.54,1.6,.54,dark,pi/2)}
+for(let s of [-1,1]){soft(x+s*2.54,1.25,0,.12,.81,1.35,glass);ball(x+s*2.57,.54,.51,.17,.28,.28,gold)}
+}
+end();train.name='pinkRail';mix.clipAction(new T.AnimationClip('rail',19,[new T.NumberKeyframeTrack('pinkRail.position[x]',[0,19],[-25,25])])).play()
+for(let s of [-1,1]){
+let o=begin(s*7.6,8,-15)
+ball(0,0,0,3.2,3.6,3.2,cream)
+for(let k=0;k<8;k++)ball(Math.sin(k*pi/4)*.7,0,Math.cos(k*pi/4)*.7,2.1,3.71,2.1,k%2?'#fa7168':'#ffcc63')
+soft(0,-2.4,0,1,.81,1,wood);for(let x of [-.4,.4])disc(x,-1.9,0,.05,1,.05,dark)
+end();float(o,.54,.7,.17)
+}
+}
+function read(q){
+let has=re=>re.test(q),hash=Array.from(q).reduce((s,c)=>(s*31+c.codePointAt(0))>>>0,71)
+return {hash,night:has(/밤|어둠|어두|우주|별[을빛이들은과로에]?|달빛|달이|초승달|보름달|새벽|그리움|night|moon|star/i),sea:has(/바다|파도|호수|강물|물결|배를|해변|눈물|고래|ocean|sea|water/i),heart:has(/사랑|마음|소중|중요|그립|그리|보고 싶|연인|행복|따뜻|좋아|love/i),plant:has(/꽃|장미|봄|잎|나무|정원|씨앗|숲|피어|자라|희망|forest|flower/i),trip:has(/길|여행|낯선|기차|모험|떠나|걸어|걷|도시|꿈|자유|날아|journey|dream/i),rain:has(/빗|비가|비를|슬프|슬픔|울었|소나기|rain/i),snow:has(/눈이 내|눈송|겨울|눈꽃|첫눈|눈밭|snow/i),sun:has(/노을|하늘|태양|햇|아침|일몰|해가|sun/i),moon:has(/달[을빛이과은]|초승달|보름달|moon/i)}
+}
+function symbol(v,k){
+let color=['#ff7184','#fdae43','#ac89ff','#54cdb2'][v.hash%4]
+if(k==='abstract'){
+for(let i=0;i<6;i++){
+let a=pi*i/3;let l=.58+((v.hash>>(i*3))&7)*.12
+shape(new T.OctahedronGeometry(.66),Math.cos(a)*.61,Math.sin(a)*.61,0,l,.82,1.2,i%2?color:'#87eaff',0,.5,a)
+}
+shape(new T.IcosahedronGeometry(.66,1),0,0,.48,1,1,1,gold)
+}else if(k==='heart'){
+let sh=new T.Shape;sh.moveTo(0,-1);sh.bezierCurveTo(-2, .4,-.81,1.53,0,.62);sh.bezierCurveTo(.81,1.53,2,.4,0,-1)
+shape(new T.ExtrudeGeometry(sh,{depth:.34,bevelSize:.12,bevelThickness:.13,bevelSegments:4}),0,0,0,1,1,1,'#ff4769');ball(-.49,.59,.46,.35,.17,.09,cream,0,0,.57)
+}else if(k==='sea'){
+ball(0,0,0,2.52,1.39,1.35,'#45b6ec');ball(0,-.32,.1,2.12,.84,1.22,cream)
+for(let s of [-1,1])ball(1.21,.34,s*.27,.9,.27,.66,'#448ec9',0,.4*s,.5)
+ball(-.72,.09,.55,.14,.14,.14,dark);ball(.28,-.19,.66,.81,.24,.52,'#458acf',0,0,-.44)
+for(let j=0;j<5;j++)ball(Math.sin(j*3)*.4,.84+j*.13,0,.17,.2,.17,'#92efff')
+}else if(k==='plant'){
+disc(0,-.73,0,.09,1.6,.09,green);for(let s of [-1,1])ball(.31*s,-.74,.03,.82,.32,.26,green,0,0,.47*s)
+for(let j=0;j<8;j++){let a=j*pi/4;ball(.59*Math.sin(a),.45+.59*Math.cos(a),0,.57,.94,.42,color,0,0,-a)}ball(0,.45,.25,.94,.94,.55,gold)
+}else if(k==='trip'){
+soft(0,-.4,0,2.2,1.18,1.6,'#db7843');soft(0,.33,0,2.52,.44,1.8,'#ffd887')
+for(let s of [-1,1]){box(.71*s,-.21,0,.19,1.56,1.84,wood);disc(.68*s,-1,0,.41,1.6,.41,dark,pi/2)}
+soft(0,.83,0,1.04,.64,.23,wood);soft(0,.78,0,.71,.48,.29,cream);star(0,-.25,.89,.43)
+}else if(k==='rain'||k==='snow'){
+for(let j=-1;j<=1;j++)ball(.69*j,.57,0,1.28,j?1:1.59,1.2,'#c4e1ff')
+for(let j=-2;j<=2;j++)ball(j*.44,-.56-(j%2)*.25,0,.19,k==='snow'?.2:.57,.2,k==='snow'?cream:'#579eff')
+}else if(k==='sun'||k==='moon'){ball(0,0,0,2,2,2,k==='sun'?'#ffac32':'#fff5cf')
+for(let j=0;j<12;j++){let a=j*pi/6;if(k==='sun')soft(Math.sin(a)*1.31,Math.cos(a)*1.31,0,.13,.42,.14,gold,0,0,-a);else ball(Math.cos(a)*.66,Math.sin(a)*.6,.71,.12+(j%3)*.11,.16,.13,'#f2d69e')}
+}else{
+ball(0,0,0,1.83,1.83,1.83,k==='night'?'#9971f2':color)
+for(let j=0;j<2;j++)shape(new T.TorusGeometry(1.31+j*.21,.065,8,48).toNonIndexed(),0,0,0,1,1,1,j?cream:gold,1.22,0,.4)
+star(-1.27,.82,0,.47);star(1.4,-.78,0,.35)
+}}
+function water(){
+let geo=new T.PlaneGeometry(26,26,58,58);geo.rotateX(-pi/2)
+let mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x30bcd9,roughness:.32,metalness:.14,side:T.DoubleSide}))
+mesh.position.y=-.48;scene.add(mesh)
+anim.push(t=>{let a=geo.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,.22*Math.sin(a.getX(i)*1.5+t)+.13*Math.cos(a.getZ(i)*2+t*1.3));a.needsUpdate=true;geo.computeVertexNormals()})
+}
+function constellation(q,v){
+let cv=document.createElement('canvas');cv.width=1024;cv.height=256
+let ctx=cv.getContext('2d');ctx.fillStyle='#fff6da';ctx.font='bold 86px system-ui';ctx.textAlign='center';ctx.fillText(q.slice(0,12),512,160,994)
+let a=ctx.getImageData(0,0,1024,256).data,points=[]
+for(let y=0;y<256;y+=4)for(let x=0;x<1024;x+=4)if(a[4*(x+y*1024)+3]>80)points.push((x-512)*.007,(128-y)*.007,random()*.065)
+let geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+let stars=new T.Points(geo,new T.PointsMaterial({size:.034,color:0xffefaf}));scene.add(stars);stars.position.set(0,5.38,0)
+anim.push(t=>{stars.position.y=5.38+Math.sin(t)*.09;stars.rotation.y=yaw})
+}
+
+function motif(q,x,y,z,scale,full=false){
+let v=read(q),types=['heart','sea','plant','trip','moon','sun','rain','snow','night'].filter(k=>v[k]);if(!types.length){types=['abstract'];if(full&&q){sky(true);constellation(q,v)}}
+if(v.moon&&types.includes('night'))types.pop()
+let main
+types.slice(0,full?4:1).forEach((k,i)=>{
+let o=begin(x+(i?(i%2?-1:1)*2.55:0),y+(i?i===3?-1.24:1.32:0),z-(i?.67:0));if(!i)main=o
+symbol(v,k);end();o.scale.setScalar(scale*(i?.5:1))
+anim.push(t=>{o.position.y=y+(i?i===3?-1.24:1.32:0)+Math.sin(t*1.45+i)*.14;o.rotation.y=Math.sin(t*.84+i)*.48;o.rotation.z=.09*Math.sin(t+i)})
+})
+let hoop=begin(x,y,z)
+for(let j=0;j<7+v.hash%6;j++){let a=j*2.4;star(Math.cos(a)*1.91,Math.sin(a)*1.72,Math.cos(a*3)*.55,.09+.12*(j%3)/2,j%2?gold:cream)}
+end();hoop.scale.setScalar(scale);anim.push(t=>hoop.rotation.z=t*.22)
+return main
+}
+
 let seed=42,random=()=>((seed=seed*16807%2147483647)/2147483647)
 function tree(x,z,h){disc(x,h*.25,z,.24,h*.5,.24,wood);let c=['#69ba49','#389859','#93cb47','#ffacbb'][Math.floor(random()*4)]
 for(let j=0;j<4;j++)ball(x+Math.sin(j*2.1)*.42,h*(j===0?.82:.62),z+Math.cos(j*2.1)*.36,h*.57,h*.63,h*.57,c)}
@@ -84,10 +210,11 @@ if(b.p>=50)for(let j=-4;j<=4;j++){let col=j%2?cream:c;soft(j*.45,y-.27,1.77,.46,
 }
 if(b.p<100){for(let i=0;i<3;i++)box(2.23,1.41,i-1,.09,2.8,.09,wood);for(let j=1;j<4;j++)box(2.23,.78*j,0,.48,.1,2.65,wood)}
 else{disc(-1.56,y+1.5,-.48,.06,1.8,.06,wood);soft(-1.14,y+2.17,-.48,.84,.47,.08,gold)}
-end();label(b,h,b.t,x,0,z+3.45,()=>enter(b));houses.push({b,h})
+end();if(b.q.length){let count=scene.children.length;motif(b.q[0],0,y+2.7,0,.74);for(let child of scene.children.slice(count))h.add(child)}
+label(b,h,b.t,x,.84,z+1.58,()=>enter(b));houses.push({b,h})
 }
 function label(b,h,title,x,y,z,fn){let el=document.createElement('button');el.textContent=title.length>14?title.slice(0,13)+'…':title;if(!b&&h){el.style.maxWidth="17vw";el.style.overflow="hidden";el.style.padding="6px"}if(b)el.insertAdjacentHTML('beforeend','<small><i style="--p:'+b.p+'%"></i>'+b.p+'%</small>');el.onclick=fn;$('labels').append(el);items.push({el,pos:new T.Vector3(x,y,z),h,fn})}
-function clear(){for(let o of [...scene.children])if(o!==player&&!o.isLight){o.traverse(m=>m.geometry?.dispose());scene.remove(o)}items=[];houses=[];$('labels').replaceChildren();target=null}
+function clear(){anim=[];mix.stopAllAction();mix.uncacheRoot(scene);$('story').hidden=true;keys={};for(let o of [...scene.children])if(o!==player&&!o.isLight){o.traverse(m=>{m.geometry?.dispose();if(m.material&&m.material!==mat)m.material.dispose()});scene.remove(o)}items=[];houses=[];$('labels').replaceChildren();target=null}
 function refresh(){
 localStorage.grove=JSON.stringify(books);$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote))
 }
@@ -97,54 +224,102 @@ let list=[...books].sort((a,b)=>a.g.localeCompare(b.g)||a.a.localeCompare(b.a))
 let ordered=[];while(list.length){let b=list.shift();ordered.push(b);let j=list.findIndex(o=>o.g===b.g);if(j<0)j=list.findIndex(o=>o.a===b.a);if(j>=0)ordered.push(...list.splice(j,1))}
 lands=Math.max(1,Math.ceil(books.length/4));for(let j=-1;j<=lands;j++)land(-18*j)
 ordered.forEach((b,i)=>house(b,i%2?5.5:-5.5,(i%4<2?-4.65:4.65)-18*Math.floor(i/4)))
-player.position.set(0,.05,0);focus.set(0,0,0);resize()
+railway();player.position.set(0,.05,0);player.rotation.y=0;focus.set(0,1.53,0);setView(0);resize()
 }
-function enter(b){$('modal').close();clear();inside=b;refresh();$('home').lastChild.textContent='나가기';$('scale').hidden=true
-begin();box(0,-.25,0,90,.2,90,'#a7cfbb');for(let i=0;i<20;i++)soft(0,0,i*.42-4,12,.25,.414,i%2?'#dcab77':'#ecbe88')
-soft(0,2,-4.1,12,4,.3,cream);for(let s of [-1,1]){soft(s*5.9,1.36,0,.26,2.84,8.4,b.c);for(let j=0;j<4;j++){box(s*4.67,.6+j*.83,-3.45,2,.14,.82,wood);for(let k=0;k<8;k++)soft(s*4.67-.8+k*.22,.99+j*.83,-3.45,.19,.62,.55,[b.c,green,cream,gold][k%4])}}
-disc(0,.15,.5,6,.05,5,b.c);disc(0,.18,.5,5.4,.05,4.5,cream);end()
-player.position.set(0,.2,2.5);focus.set(0,0,0);resize()
-b.q.slice(0,6).forEach((q,j)=>{let x=(j%3-1)*2.7,z=j<3?-3.75:.15,y=j<3?2.42:1.36;let frame=begin(x,y,z);soft(0,0,0,2.31,1.95,.2,wood);soft(0,0,.13,2.06,1.7,.13,'#ffedaf');for(let k=0;k<4;k++)soft(0,.5-k*.25,.23,1.48-k*.15,.055,.05,b.c);end();label(null,frame,q.slice(0,6)+(q.length>6?"…":""),x,y-.61,z+.3,()=>detail(b,j))})
-label(null,null,b.t+' · '+b.p+'%',0,4.2,-3.15,()=>edit(b));label(null,null,'＋ 문장 저장',0,.22,4,()=>feed('',b))
-if(!b.q.length)toast('모리에게 문장을 주면 액자가 생겨요')
+function enter(b,i=0){
+$('modal').close();clear();inside=b;current=i;refresh();$('home').lastChild.textContent='나가기'
+let q=b.q[i]||'',v=read(q);seed=v.hash%2147483646+1
+sky(v.night||v.rain,v.sun);particles(v.night,v.rain,v.snow)
+if(!v.night)clouds();if(v.sea)water()
+begin()
+disc(0,-.5,0,11.5,1,10.5,wood);disc(0,.02,0,11.6,.13,10.6,gold);disc(0,.11,0,11.35,.13,10.35,v.snow?'#e1f3ff':v.sea?'#57d9ee':v.plant?'#98d873':v.night?'#665696':'#eab882')
+for(let s of [-1,1]){
+soft(s*1.44,.45,0,3.15,.28,3.3,b.c,0,0,.12*s)
+for(let k=0;k<6;k++)soft(s*1.4,.55+k*.056,0,2.95,.09,3.1,cream,0,0,(.1+k*.016)*s)
+for(let j=0;j<3;j++){
+let x=s*(4.4-j*.67),z=-1.2-j*1.33
+for(let l=0;l<4;l++){soft(x,.37+l*.81,z,1.3,.16,1.06,wood,0,s*.52)
+for(let k=0;k<5;k++)soft(x+(k-2)*.21,.77+l*.81,z-s*(k-2)*.11,.18,.65,.7,[b.c,green,cream,gold,'#c45667'][(k+l+j)%5],0,s*.52)}
+}}
+for(let j=0;j<48;j++){let a=j*2.4,x=Math.sin(a)*4.85,z=Math.cos(a)*4.35;if(v.plant||v.sun){ball(x,.34,z,.6,.62,.6,green);ball(x,.64,z,.33,.38,.33,j%2?gold:'#ff8aba')}
+if(v.night)star(x*2,1+random()*7,z*2,.08+random()*.13)
+if(v.sea)soft(x,.21,z,.64,.05,.16,cream)}
+end()
+let obj=motif(q,0,3,0,1.23,true)
+items.push({h:obj,fn:()=>q?detail(b,i):feed('',b)})
+player.position.set(-1.75,.2,2.64);player.rotation.y=.2;focus.set(0,2.3,0)
+$('story').hidden=false;$('titleBtn').textContent=b.t+' · '+b.p+'%  ✎';$('titleBtn').onclick=()=>edit(b)
+$('storyText').textContent=q||'첫 문장으로 이 책의 풍경을 만들어 보세요'
+$('storyText').onclick=()=>q?detail(b,i):feed('',b)
+$('page').textContent=q?(i+1)+' / '+b.q.length:'문장 추가'
+for(let [id,step] of [['prev',-1],['next',1]]){$(id).hidden=b.q.length<2;$(id).onclick=()=>enter(b,(i+step+b.q.length)%b.q.length)}
+setView(0);resize()
 }
-function resize(){r.setPixelRatio(Math.min(devicePixelRatio,1.75));r.setSize(innerWidth,innerHeight);let a=innerWidth/innerHeight,w=inside?Math.max(15,14*a):Math.max(18.5,15.6*a)/zoom;Object.assign(cam,{left:-w/2,right:w/2,top:w/a/2,bottom:-w/a/2});cam.updateProjectionMatrix()}
+function setView(n){
+mode=n;yaw=0;pitch=inside?[.12,.03,1.14][n]:[.19,.015,1.16][n]
+dist=inside?[10.6,6.7,13][n]:[7.4,4,19][n]
+$('angle').lastChild.textContent=['산책','눈높이','조감도'][n]
+}
+function resize(){r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.72?69:54;cam.updateProjectionMatrix()}
 window.onresize=resize
+function orbit(){
+let d=dist*(mode===1?1:Math.max(1,(inside?.81:1.52)/(cam.aspect*(cam.fov>54?1.36:1)))),v=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
+cam.position.copy(focus).addScaledVector(v,d);cam.lookAt(focus)
+for(let {h} of houses){let delta=h.position.clone().sub(focus);h.visible=pitch>.67||delta.dot(v)<Math.min(d-1.9,3.7)&&!(delta.dot(v)>0&&Math.abs(delta.x*Math.cos(yaw)-delta.z*Math.sin(yaw))<2.55)}
+}
 let last=0
 function frame(time){
-let dt=Math.min(.04,(time-last)/1000);last=time
+let dt=Math.min(.05,(time-last)/1000);last=time
 let dx=(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),dz=(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0),p=player.position
-if(dx||dz)target=null
-if(target){dx=target.x-p.x;dz=target.z-p.z;if(Math.hypot(dx,dz)<.12){target=null;dx=dz=0}}
+if(dx||dz){target=null;[dx,dz]=[dx*Math.cos(yaw)+dz*Math.sin(yaw),dz*Math.cos(yaw)-dx*Math.sin(yaw)]}
+if(target){dx=target.x-p.x;dz=target.z-p.z;if(Math.hypot(dx,dz)<.13){target=null;dx=dz=0}}
 let l=Math.hypot(dx,dz)
 if(l){player.rotation.y=Math.atan2(dx,dz);let x=p.x+dx/l*dt*5,z=p.z+dz/l*dt*5
-let free=(x,z)=>!houses.some(({h})=>Math.abs(h.position.x-x)<2.45&&Math.abs(h.position.z-z)<2)
-if(free(x,p.z))p.x=T.MathUtils.clamp(x,inside?-5:-11,inside?5:10.8)
-if(free(p.x,z))p.z=T.MathUtils.clamp(z,inside?-2.8:9-lands*18,inside?3.6:8)}
+let free=(x,z)=>inside?x*x+z*z<18&&(Math.abs(x)>3||Math.abs(z)>1.75):!houses.some(({h})=>Math.abs(h.position.x-x)<2.45&&Math.abs(h.position.z-z)<2)
+if(free(x,p.z))p.x=T.MathUtils.clamp(x,-11,10.8)
+if(free(p.x,z))p.z=T.MathUtils.clamp(z,9-lands*18,8)}
+player.rotation.z=l?.08*Math.sin(time*.015):0
 p.y=(inside?.2:.05)+(l?Math.abs(Math.sin(time*.012))*.18:Math.sin(time*.003)*.035)
-if(!inside)focus.lerp(new T.Vector3(p.x,0,p.z),.09)
-cam.position.copy(focus).add(new T.Vector3(0,18,22));cam.lookAt(focus);r.render(scene,cam)
-for(let {el,pos} of items){let v=pos.clone().project(cam);el.style.left=(1+v.x)*50+'%';el.style.top=(1-v.y)*50+'%';el.hidden=v.y>.84||v.y<-.98}
+if(!inside)focus.lerp(new T.Vector3(p.x,mode===2?0:1.53,p.z),.14)
+mix.update(dt);for(let f of anim)f(time*.001,dt)
+orbit();r.render(scene,cam)
+for(let {el,pos,h} of items){if(!el)continue;let v=pos.clone().project(cam);el.style.left=(1+v.x)*50+'%';el.style.top=(1-v.y)*50+'%';el.hidden=!h.visible||v.z>1||v.z<0||v.y>.82||v.y<-.84||Math.abs(v.x)>.93}
 requestAnimationFrame(frame)}
-r.domElement.onpointerdown=e=>{ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);let obj=ray.intersectObjects(items.map(i=>i.h).filter(Boolean))[0];if(obj)return items.find(i=>i.h===obj.object.parent)?.fn();target=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3)}
+const canvas=r.domElement
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);if(drag.size===1)moved=false;else moved=true}
+canvas.onpointermove=e=>{
+if(!drag.has(e.pointerId))return
+let [x,y]=drag.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y
+if(!moved&&Math.hypot(dx,dy)<4)return
+moved=true;drag.set(e.pointerId,[e.clientX,e.clientY])
+if(drag.size>1){let [a,b]=drag.values(),gap=Math.hypot(a[0]-b[0],a[1]-b[1]);if(prevGap&&gap)dist=T.MathUtils.clamp(dist*prevGap/gap,3,30);prevGap=gap;return}
+yaw-=dx*.008;pitch=T.MathUtils.clamp(pitch+dy*.006,-.036,1.49)
+}
+canvas.onpointercancel=()=>{drag.clear();prevGap=0}
+canvas.onpointerup=e=>{drag.delete(e.pointerId);prevGap=0;if(moved)return
+ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+let obj=ray.intersectObjects(items.map(i=>i.h).filter(h=>h?.visible))[0];if(obj)return items.find(i=>i.h===obj.object.parent||i.h===obj.object.parent.parent)?.fn()
+target=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3)}
+canvas.onwheel=e=>{e.preventDefault();dist=T.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),3,30)}
+$('angle').onclick=()=>setView((mode+1)%3)
+$('plus').onclick=()=>dist=Math.max(3,dist*.82);$('minus').onclick=()=>dist=Math.min(30,dist*1.22)
+$('home').onclick=()=>village()
 window.onkeydown=e=>{if($('modal').open)return;keys[e.key.toLowerCase()]=1;if(e.key==='Escape'&&inside)village();if(e.key==='Enter'){let nearest=houses.find(({h})=>h.position.distanceTo(player.position)<4);if(nearest)enter(nearest.b)}}
 window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>keys={}
-$('plus').onclick=()=>{zoom=Math.min(2,zoom+.2);resize()};$('minus').onclick=()=>{zoom=Math.max(.65,zoom-.2);resize()}
-$('home').onclick=()=>{zoom=1;village()}
 village();frame(0)
 let timer
 function toast(t){clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()=>$('tip').textContent='',3000)}
 function show(title,html=''){keys={};$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close()
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
-$('info').onclick=()=>show('책마을 산책법','<p>길을 누르거나 방향키 또는 WASD로 모리를 움직여요. 집을 누르면 문장 전시실이 열려요. 집 안의 제목을 눌러 진도를 바꿔 보세요.</p><p>책을 읽을수록 벽이 자라고 35%에 지붕, 50%에 차양, 완독하면 깃발이 생겨요. 같은 장르를 우선으로, 같은 작가의 집도 가까이 배치해요.</p><p>다른 창에서 선택한 글을 오른쪽 아래 모리에게 끌어 놓으세요. 최근 문장 6개는 액자에, 전체 문장은 문장함에 보관해요.</p><p>처음 네 권과 문장은 예시입니다. 기록은 이 브라우저에만 저장돼요.</p>')
+$('info').onclick=()=>show('책마을 산책법','<p>화면을 드래그해 둘러보고 휠이나 두 손가락으로 확대하세요. 카메라 버튼으로 산책, 눈높이, 조감도를 바꿔 보세요. 길을 누르거나 방향키 또는 WASD로 모리를 움직여요. 집을 누르면 문장 전시실이 열려요. 집 안의 제목을 눌러 진도를 바꿔 보세요.</p><p>책을 읽을수록 벽이 자라고 35%에 지붕, 50%에 차양, 완독하면 깃발이 생겨요. 같은 장르를 우선으로, 같은 작가의 집도 가까이 배치해요.</p><p>다른 창에서 선택한 글을 오른쪽 아래 모리에게 끌어 놓으세요. 문장 속 단어에 따라 상징과 배경이 달라져요. 전시실에서 양옆 버튼으로 풍경을 넘겨 보세요.</p><p>처음 네 권과 문장은 예시입니다. 기록은 이 브라우저에만 저장돼요.</p>')
 $('shelf').onclick=()=>{show('내 서재');for(let b of books){let line=document.createElement('div');line.className='line';$('body').append(line);let e=row(b.t+' · '+b.a+' ('+b.g+')'+(b.demo?' · 예시':''),()=>enter(b),line);e.style.borderLeft='7px solid '+b.c;row(b.p+'% 수정',()=>edit(b),line).style.width='96px'}row('＋ 책 추가',()=>edit())}
 $('notes').onclick=()=>{show('문장함');row('＋ 문장 저장',()=>feed());for(let b of books)b.q.forEach((q,i)=>row(q+'  — '+b.t,()=>detail(b,i)))}
-function detail(b,i){show(b.t,'<p id=full></p>');$('full').textContent=b.q[i];row('전시실 보기',()=>enter(b));row('문장 삭제',()=>{show('문장을 삭제할까요?');row('삭제하기',()=>{b.q.splice(i,1);enter(b)})})}
+function detail(b,i){show(b.t,'<p id=full></p>');$('full').textContent=b.q[i];row('문장 풍경 보기',()=>enter(b,i));row('문장 삭제',()=>{show('문장을 삭제할까요?');row('삭제하기',()=>{b.q.splice(i,1);enter(b)})})}
 function feed(t='',b=inside){if(!books.length)return edit()
-show('모리에게 문장 주기','<select id=which></select><textarea id=line rows=5 placeholder="기억하고 싶은 문장을 남겨 주세요"></textarea><button class=primary id=save>액자에 담기</button>')
+show('모리에게 문장 주기','<select id=which></select><textarea id=line rows=5 placeholder="기억하고 싶은 문장을 남겨 주세요"></textarea><button class=primary id=save>풍경 만들기</button>')
 books.forEach((o,i)=>$('which').add(new Option(o.t,i,false,b===o)));$('line').value=t
-$('save').onclick=()=>{let q=$('line').value.trim();if(!q)return $('line').focus();let book=books[$('which').value];book.q.unshift(q);enter(book);$('buddy').animate([{transform:'translateY(-20px) scale(1.2)'},{transform:'none'}],{duration:550});toast('모리가 문장을 액자에 담았어요')}}
+$('save').onclick=()=>{let q=$('line').value.trim();if(!q)return $('line').focus();let book=books[$('which').value];book.q.unshift(q);enter(book);$('buddy').animate([{transform:'translateY(-20px) scale(1.2)'},{transform:'none'}],{duration:550});toast('문장 풍경이 완성됐어요')}}
 $('buddy').onclick=()=>feed()
 window.ondragover=e=>{if(!$('modal').open){e.preventDefault();$('buddy').style.scale='1.12'}}
 window.ondragleave=()=> $('buddy').style.scale=''
