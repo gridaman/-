@@ -2,61 +2,100 @@ import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook} from './books.js'
 import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
+import {readSentence,classifyBook,describe,warm,onProgress,aiReady} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
 document.querySelectorAll('[data-i]').forEach(e=>e.prepend(createElement(icons[e.dataset.i])))
 let books=JSON.parse(localStorage.grove||'null')||[
-['어린 왕자','앙투안 드 생텍쥐페리','소설','#ed7655',100,['가장 중요한 건 눈에 보이지 않아.']],
-['코스모스','칼 세이건','과학','#608ed4',74,['우리는 별의 물질로 만들어졌다.']],
-['여행의 이유','김영하','에세이','#38a68c',53,['낯선 곳에서 나의 일상을 돌아본다.']],
-['서시','윤동주','시','#e885a2',100,['죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를.']]
-].map(([t,a,g,c,p,q])=>({t,a,g,c,p,q,demo:true}))
-function read(q){
-let has=re=>re.test(q),hash=Array.from(q).reduce((s,c)=>(s*31+c.codePointAt(0))>>>0,71)
-return {hash,night:has(/밤|어둠|어두|우주|별(?!로|명|안간|반|다른|것|일)|달빛|달이|초승달|보름달|새벽|그리움|night|moon|star/i),sea:has(/바다|파도|호수|강물|물결|배를|해변|눈물|고래|ocean|sea|water/i),heart:has(/사랑|마음|소중|중요|그립|그리|보고 싶|연인|행복|따뜻|좋아|love/i),plant:has(/꽃|장미|봄|잎|나무|정원|씨앗|숲|피어|자라|희망|forest|flower/i),trip:has(/길|여행|낯선|기차|모험|떠나|걸어|걷|도시|꿈|자유|날아|journey|dream/i),rain:has(/빗|비가|비를|슬프|슬픔|울었|소나기|rain/i),snow:has(/눈이 내|눈송|겨울|눈꽃|첫눈|눈밭|snow/i),sun:has(/노을|하늘|태양|햇|아침|일몰|해가|sun/i),moon:has(/달[을빛이과은]|초승달|보름달|moon/i)}
-}
+['어린 왕자','앙투안 드 생텍쥐페리','소설','#ed7655',100,['가장 중요한 건 눈에 보이지 않아.','사막이 아름다운 건 어딘가에 우물을 숨기고 있기 때문이야.'],'planet'],
+['코스모스','칼 세이건','과학','#608ed4',74,['우리는 별의 물질로 만들어졌다.'],'observatory'],
+['여행의 이유','김영하','에세이','#38a68c',53,['낯선 곳에서 나의 일상을 돌아본다.'],'inn'],
+['서시','윤동주','시','#e885a2',100,['죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를.','오늘 밤에도 별이 바람에 스치운다.'],'windmill']
+].map(([t,a,g,c,p,q,k])=>({t,a,g,c,p,q,k,kBy:'preset',demo:true}))
 let inside=null
 const canvas=$('world')
 canvas.tabIndex=0
 $('portrait').remove();$('buddy').replaceChildren(createElement(NotebookPen));$('buddy').style.padding='13px'
 function clear(){stop();$('story').hidden=true;$('labels').replaceChildren()}
-function walk(q,b){
- const text=q||b.summary||b.t
- const v=read(text)
- const wet=/호숫|호수|강둑|강을|강이|냇가|개울|계곡물|물안개|물속|물 위|모래사장|해안가|부두|선착장|저수지|나루터|갈대밭|물새|바닷|바다|연못|파도|강가|강변|강물|시냇|해변|물가|물결|여울|물안개|고래|해안|물빛|수평선|ocean|lake|river|beach|pond|\bsea\b|shore/i.test(text)
- const forest=/솔밭|수풀|산책로|녹음이|가로수|삼림|숲|나무|고목|오솔길|잎|산림|솔향|밀림|forest|woods|tree/i.test(text)
- const mountain=/정상에|바위산|산을|산이|설산|골짜기|산길|산맥|산정|봉우리|산꼭대기|산에|절벽|능선|언덕|고개|mountain|ridge|peak|cliff/i.test(text)
- const type=wet?'lake':forest?'forest':mountain||v.snow?'ridge':v.plant||v.sun||v.heart||/초원|들판|들꽃|풀밭|꽃밭|들녘|벌판|평원|meadow|prairie/i.test(text)?'meadow':v.trip?'forest':v.night?'ridge':['forest','meadow','ridge'][v.hash%3]
- const night=v.night||v.moon||/달밤|자정|달 아래|별이|별을/.test(text)
- trail.arrive({...v,type,wet,night},generateHeight(101,101,v.hash))
+let travel=0
+async function walk(q,b){
+ const text=q||b.summary||b.t,ticket=++travel
+ busy(aiReady()?'AI가 문장의 맥락과 분위기를 읽고 있어요…':'AI 모델을 처음 불러오는 중이에요…')
+ const R=await readSentence(text)
+ if(ticket!==travel)return null
+ const seed=Array.from(text).reduce((s,c)=>(s*31+c.codePointAt(0))>>>0,71)
+ window.enterWorld(R,text,generateHeight(101,101,seed))
+ busy()
  $('angle').lastChild.textContent='산책'
- return (v.rain?'비 내리는 ':v.snow?'눈 덮인 ':night?'별빛 아래 ':'')+({lake:'호숫가',forest:'숲길',ridge:'산등성이',meadow:'꽃들판'})[type]
+ return {...describe(R),by:R.by}
 }
+let busyTimer
+function busy(text){clearTimeout(busyTimer);const el=$('busy');if(!text){el.hidden=true;return}busyTimer=setTimeout(()=>{el.hidden=false},120);$('busyText').textContent=text}
+onProgress((p,label)=>{const el=$('busyBar');if(el)el.style.width=Math.round(p*100)+'%';if(!$('busy').hidden&&label)$('busyText').textContent=label+(p<1?' '+Math.round(p*100)+'%':'')})
 function refresh(){
 localStorage.grove=JSON.stringify(books);$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote))
 }
 function village(jump=null,reset=false){
-clear();$('leave').hidden=true;inside=null;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
+clear();closeDoor();travel++;busy();$('leave').hidden=true;inside=null;room=null;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
 let list=[...books].sort((a,b)=>a.g.localeCompare(b.g)||a.a.localeCompare(b.a))
 let ordered=[];while(list.length){let b=list.shift();ordered.push(b);let j=list.findIndex(o=>o.g===b.g);if(j<0)j=list.findIndex(o=>o.a===b.a);if(j>=0)ordered.push(...list.splice(j,1))}
 trail.leave();for(let b of ordered)b.design=design(b);trail.load(ordered)
 if(reset||jump)trail.home(ordered.indexOf(jump))
 $('angle').lastChild.textContent=trail.viewName()
 }
-window.openVolume=b=>enter(b)
+window.openVolume=b=>askDoor(b)
+window.onFrame=(b,i)=>i<0?feed('',b):enter(b,i)
 function loadTrail(){village(null,true)}
-function enter(b,i=0){
-$('modal').close();clear();$('hint').hidden=true;$('leave').hidden=false;inside=b;refresh();$('home').lastChild.textContent='나가기'
-const q=b.q[i]||''
-const where=walk(q,b)
-$('story').hidden=false;$('titleBtn').textContent=b.t+' · '+b.p+'%  ✎';$('titleBtn').onclick=()=>edit(b)
-$('storyText').textContent=q||'첫 문장을 남겨 풍경을 바꿔 보세요'
-$('storyText').onclick=()=>q?detail(b,i):feed('',b)
-$('page').textContent=where+' · '+(q?(i+1)+' / '+b.q.length:'문장 추가')
-for(let [id,step] of [['prev',-1],['next',1]]){$(id).hidden=b.q.length<2;$(id).onclick=()=>enter(b,(i+step+b.q.length)%b.q.length)}
-
+// AI reads each book once to choose its building and surroundings
+async function readBooks(){
+ let changed=false
+ for(const b of books){if(b.kBy==='ai'||!books.includes(b))continue
+  const r=await classifyBook(b).catch(()=>null);if(!r)break
+  if(b.kBy!=='preset')b.k=r.k
+  b.kp=r.kp;b.ks=r.ks;b.kBy='ai';changed=true
+ }
+ if(!changed)return
+ refresh()
+ if(!inside&&!$('modal').open&&$('door').hidden)village()
+}
+setTimeout(()=>warm().then(ok=>ok&&readBooks()),2500)
+let room=null
+function closeDoor(){const d=$('door');d.hidden=true;delete d.dataset.open}
+function askDoor(b){
+ if(!b||inside)return
+ window.doorPose?.(b)
+ const d=$('door');d.hidden=false;d.dataset.open=1
+ $('doorTitle').textContent='『'+b.t+'』 · '+(window.conceptName?.(b.k||window.conceptFromRule?.(design(b).id))||'책의 집')
+ $('doorText').textContent=b.q.length?'문장 '+b.q.length+'개가 벽에 걸려 있어요.':'아직 걸린 문장이 없어요.'
+ $('doorYes').onclick=()=>{closeDoor();goRoom(b,null,true)}
+ $('doorNo').onclick=()=>{closeDoor();canvas.focus({preventScroll:true})}
+ setTimeout(()=>$('doorYes').focus({preventScroll:true}),30)
+}
+async function goRoom(b,from=null,opening=false){
+ $('modal').close();clear();closeDoor();travel++;$('hint').hidden=true;$('leave').hidden=false;inside=b;room=b;refresh();$('home').lastChild.textContent='마을로'
+ if(opening){const f=$('fade');f.hidden=false;f.classList.add('on');await new Promise(r=>setTimeout(r,420))}
+ const info=await window.enterRoom(b,{fromFrame:from})
+ if(opening){const f=$('fade');f.classList.remove('on');setTimeout(()=>f.hidden=true,500)}
+ $('story').hidden=false;$('titleBtn').textContent=b.t+' · '+info.name+'  ✎';$('titleBtn').onclick=()=>edit(b)
+ $('storyText').textContent=b.q.length?'벽에 걸린 문장 액자를 누르면, 그 문장이 그리는 세계로 들어가요':'액자를 눌러 첫 문장을 걸어 보세요'
+ $('storyText').onclick=()=>b.q.length?enter(b,0):feed('',b)
+ $('page').textContent='방 안 · 문장 '+b.q.length+'개 · Esc 또는 나가기로 마을로'
+ $('chips').replaceChildren();$('prev').hidden=$('next').hidden=true
+}
+async function enter(b,i=0){
+ $('modal').close();clear();closeDoor();$('hint').hidden=true;$('leave').hidden=false;inside=b;room=null;refresh();$('home').lastChild.textContent='방으로'
+ const q=b.q[i]||''
+ $('story').hidden=false;$('titleBtn').textContent=b.t+' · '+b.p+'%  ✎';$('titleBtn').onclick=()=>edit(b)
+ $('storyText').textContent=q||'첫 문장을 남겨 풍경을 바꿔 보세요'
+ $('storyText').onclick=()=>q?detail(b,i):feed('',b)
+ $('page').textContent='AI가 읽는 중…';$('chips').replaceChildren()
+ for(let [id,step] of [['prev',-1],['next',1]]){$(id).hidden=b.q.length<2;$(id).onclick=()=>enter(b,(i+step+b.q.length)%b.q.length)}
+ const where=await walk(q,b)
+ if(!where||inside!==b)return
+ $('page').textContent=where.name+' · '+(q?(i+1)+' / '+b.q.length:'문장 추가')
+ $('chips').replaceChildren(...[(where.by==='ai'?'AI 해석':'단어 해석'),...where.chips].map((t,j)=>{const e=document.createElement('span');e.textContent=t;if(!j)e.className='lead';return e}))
 }
 $('angle').onclick=()=>{$('angle').lastChild.textContent=trail.view()}
-$('home').onclick=()=>village()
+$('home').onclick=()=>room===null&&inside?goRoom(inside):village(inside||null)
 const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
 function keyCode(e){return e.code&&e.code!=='Unidentified'?e.code:({'ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD',w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD'})[e.key.toLowerCase()]||e.key}
 function stop(){trail.stop()}
@@ -69,7 +108,9 @@ window.addEventListener('keydown',e=>{
   $('hint').hidden=true
   return
  }
- if(e.key==='Escape'&&inside)village()
+ if(e.key==='Escape'&&!$('door').hidden){closeDoor();return}
+ if(e.key==='Escape'&&inside){room?village(room):goRoom(inside);return}
+ if(room&&e.key==='Enter'&&!e.target.closest?.('button')){const f=window.nearFrame?.();if(f!=null)return f<0?feed('',room):enter(room,f);return $('storyText').click()}
  if(inside&&e.key==='Enter'&&!e.target.closest?.('button'))$('storyText').click()
  if(!inside&&e.key==='Enter'&&!e.target.closest?.('button'))trail.near()
 },true)
@@ -86,7 +127,7 @@ $('menu').onclick=()=>{
  row('마을 처음 위치로',()=>{$('modal').close();loadTrail()})
 }
 setTimeout(()=>$('hint').hidden=true,5500)
-$('leave').onclick=()=>village()
+$('leave').onclick=()=>room?village(room):goRoom(inside)
 loadTrail()
 async function fetchSamples(){
  for(let [t,key] of [['코스모스','COSMOS'],['어린 왕자','어린 왕자']]){
@@ -108,14 +149,14 @@ function toast(t){clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()
 function show(title,html=''){stop();$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close()
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
-$('info').onclick=()=>show('책마을 산책법','<p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물을 누르면 저장한 문장 속 풍경으로 이동해요. 길을 누르거나 WASD로 걷고 Shift로 달려 보세요.</p><p>책 추가에서 제목이나 ISBN으로 검색하고 작품을 선택하세요. 소개·주제어와 제목이 건물 종류를, 표지 색이 지붕 계열을, 독서 진도가 건물 높이를 정해요. 서재에서 수정 버튼을 누르면 근거와 출처를 볼 수 있어요.</p><p>오른쪽 아래 버튼으로 문장을 남기거나 글을 끌어 놓으세요. 문장을 넘기면 지형과 날씨가 바뀌고 문장을 누르면 전문이 열려요. 나가기 또는 Esc로 마을에 돌아와요. 기록은 현재 브라우저에 저장돼요.</p><p>마을 The Wild Between · 지형 Three.js Terrain · 건축 KayKit · 식물 Quaternius</p>')
+$('info').onclick=()=>show('책마을 산책법','<p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물 문 앞에 서거나 건물을 누르면 “문 안으로 들어갈까요?”가 떠요. 들어가면 책의 내용으로 꾸민 방이 있고, 벽에는 남긴 문장이 액자로 걸려 있어요.</p><p>액자를 누르면 AI가 그 문장의 맥락과 분위기(장소·시간·날씨·계절·감정·속도)를 읽어 문장마다 다른 세계를 만들어요. AI는 브라우저 안에서만 실행되고 문장은 어디에도 전송되지 않아요.</p><p>책을 추가하면 AI가 제목·소개·주제어를 읽어 건물의 콘셉트를 정해요. 표지 색은 깃발과 지붕 계열을, 독서 진도는 건물 높이를 정해요.</p><p>마을 The Wild Between · 하늘·바다·스프라이트 three.js 예제 · 건축·가구 KayKit · 식물 Quaternius · 문장 AI multilingual-e5-small</p>')
 $('shelf').onclick=()=>{show('내 서재');for(let b of books){let line=document.createElement('div');line.className='line';$('body').append(line);let e=row(b.t+' · '+b.a+' ('+b.g+')'+(b.demo?' · 예시':''),()=>enter(b),line);e.style.borderLeft='7px solid '+b.c;row(b.p+'% 수정',()=>edit(b),line).style.width='96px'}row('＋ 책 추가',()=>edit())}
 $('notes').onclick=()=>{show('문장함');row('＋ 문장 저장',()=>feed());for(let b of books)b.q.forEach((q,i)=>row(q+'  — '+b.t,()=>detail(b,i)))}
 function detail(b,i){show(b.t,'<p id=full></p>');$('full').textContent=b.q[i];row('문장 풍경 보기',()=>enter(b,i));row('문장 삭제',()=>{show('문장을 삭제할까요?');row('삭제하기',()=>{b.q.splice(i,1);enter(b)})})}
 function feed(t='',b=inside){if(!books.length)return edit()
 show('문장 속으로 떠나기','<select id=which></select><textarea id=line rows=5 placeholder="기억하고 싶은 문장을 남겨 주세요"></textarea><button class=primary id=save>풍경 만들기</button>')
 books.forEach((o,i)=>$('which').add(new Option(o.t,i,false,b===o)));$('line').value=t
-$('save').onclick=()=>{let q=$('line').value.trim();if(!q)return $('line').focus();let book=books[$('which').value];book.q.unshift(q);enter(book);$('buddy').animate([{transform:'translateY(-20px) scale(1.2)'},{transform:'none'}],{duration:550});toast('문장을 저장했어요')}}
+$('save').onclick=()=>{let q=$('line').value.trim();if(!q)return $('line').focus();let book=books[$('which').value];book.q.unshift(q);refresh();enter(book,0);$('buddy').animate([{transform:'translateY(-20px) scale(1.2)'},{transform:'none'}],{duration:550});toast('문장을 저장했어요')}}
 $('buddy').onclick=()=>feed()
 window.ondragover=e=>{if(!$('modal').open){e.preventDefault();$('buddy').style.scale='1.12'}}
 window.ondragleave=()=> $('buddy').style.scale=''
@@ -134,7 +175,7 @@ let status=$('status'),results=$('results'),query=$('query'),paint=$('color'),ra
 if(b){query.value=b.t;$('find').textContent='소개 검색';$('title').value=b.t;$('author').value=b.a;$('genre').value=b.g;paint.value=b.c;range.value=b.p}
 $('remove').hidden=!b;$('remove').onclick=()=>{show('집과 문장을 모두 지울까요?');row('삭제하기',()=>{books.splice(books.indexOf(b),1);$('modal').close();village()})}
 range.oninput=()=>$('percent').textContent=range.value+'%';range.oninput()
-$('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]};Object.assign(o,{summary:"",tags:"",url:"",source:"",...chosen,t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});if(!b)books.push(o);$('modal').close();village(o);toast('독서 기록을 저장했어요')}
+$('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]};Object.assign(o,{summary:"",tags:"",url:"",source:"",...chosen,t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});if(!b)books.push(o);if(!b||o.t!==b.t||chosen.summary)o.kBy=null;$('modal').close();village(o);toast('독서 기록을 저장했어요');readBooks()}
 let chosen={summary:b?.summary||'',tags:b?.tags||'',source:b?.source||'',url:b?.url||''},serial=0
 const preview=()=>{
  let d=design({...chosen,t:$('title').value,g:$('genre').value,c:paint.value})

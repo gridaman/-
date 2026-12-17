@@ -6,6 +6,8 @@
     "three": "^0.170.0"
   },
   "scripts": {
-    "build": "esbuild main.js --bundle --minify --outfile=dist/app.js"
-  }
+    "build": "node build.mjs",
+    "anchors": "node tools/anchors.mjs"
+  },
+  "type": "module"
 }

@@ -6,8 +6,20 @@ See dist/WILD-LICENSE.txt (MIT) and dist/assets/quaternius-nature/LICENSE.txt (C
 The previous room source, no longer used in the build, was adapted from kiuckhuang’s Cozy Room, MIT, with its license in dist/COZY-LICENSE.txt.
 https://github.com/kiuckhuang/cozy-room/tree/92816c185f0454721ba20f9ee13d923faea4e56d
 
-Building and nature files in dist/kit are from Kay Lousberg, KayKit Medieval Hexagon Pack 1.0, CC0 (dist/KAYKIT-LICENSE.txt).
-https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/tree/84fa4e91af6a88989be7c99e0891cede11f2ca38
+Book buildings, interiors and sentence-world props in dist/kit2 are from Kay Lousberg's KayKit packs, all CC0 (licence files inside each folder):
+- Medieval Hexagon Pack 1.0 (kit2/medieval) https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0
+- Space Base Bits 1.0 (kit2/space) https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0
+- City Builder Bits 1.0 (kit2/city) https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0
+- Furniture Bits 1.0 (kit2/furniture) https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0
+- Halloween Bits 1.0 (kit2/halloween) https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0
+- Dungeon Remastered 1.0 (kit2/dungeon) https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
+- Restaurant Bits 1.0 (kit2/restaurant) https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0
+
+three.js r128 examples (MIT, dist/THREE-LICENSE.txt), https://github.com/mrdoob/three.js/tree/r128/examples:
+- objects/Sky.js (webgl_shaders_sky, Preetham sky) and objects/Water.js with textures/waternormals.jpg (webgl_shaders_ocean) in dist/assets/examples
+- the sky gradient shader of webgl_lights_hemisphere, the sprite clouds of webgl_points_sprites (textures/sprites snowflake1-3, spark1, disc) and the coloured points of webgl_buffergeometry_points, adapted in dist/dream.js
+
+Sentence reading uses intfloat/multilingual-e5-small (MIT) through transformers.js 3.7.6 (Apache-2.0, dist/ai/TRANSFORMERS-LICENSE.txt), run entirely in the browser. The vocabulary was pruned to Korean and Latin tokens and the model split into three parts for hosting. Anchor vectors in dist/ai/anchors.json are generated from lexicon.js with npm run anchors.
 
 Bibliographic data and descriptions are fetched on demand from Open Library, Google Books and Korean Wikipedia. Wikipedia extracts link to the contributing article, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Text may be shortened.
 
