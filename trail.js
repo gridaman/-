@@ -215,6 +215,11 @@
       if(changed)im.instanceMatrix.needsUpdate=true
       heroEntries.forEach(function(e){if(e.fullMesh!==im)return;for(var k=0;k<clearZones.length;k++){var zc=clearZones[k];if(Math.hypot(e.placement.x-zc[0],e.placement.z-zc[1])<zc[2]){e.fullMatrix=hiddenMatrix.clone();e.placement.s=0}}})
     }
+    function flattenPad(bb,y0,m){
+      for(var i=0;i<pos.count;i++){var px=pos.getX(i),pz=pos.getZ(i),dx=Math.max(bb.min.x-px,0,px-bb.max.x),dz=Math.max(bb.min.z-pz,0,pz-bb.max.z),d=Math.hypot(dx,dz);if(d>=m)continue
+        var t=1-d/m;t=t*t*(3-2*t);pos.setY(i,pos.getY(i)+(y0-.15-pos.getY(i))*t)}
+      pos.needsUpdate=true;tg.computeVertexNormals();tg.computeBoundingSphere()
+    }
     function clearZone(x,z,r){
       clearZones.push([x,z,r])
       world.traverse(function(o){if(o.isInstancedMesh&&o!==grassNear&&o!==grassFar&&o!==houses)applyClear(o)})
@@ -268,14 +273,17 @@
         el.anchor=new THREE.Vector3(x,base+6,z).addScaledVector(dir,11)
         el.door=new THREE.Vector3(x,base,z).addScaledVector(dir,10)
         labels.push(el)
-        clearZone(x,z,24)
+        clearZone(x,z,34)
         var make=window.composeBuilding?window.composeBuilding(book,i):Promise.reject(new Error('composer missing'))
         make.then(function(r){
           if(buildEdition!==edition)return
           var holder=r.group;holder.rotation.y=ry;holder.position.set(x,base,z)
           // a diorama plinth sits on the highest ground under it and reaches down into the slope
           var pl=null;holder.traverse(function(m){if(m.userData&&m.userData.plinth)pl=m})
-          if(pl){holder.updateMatrixWorld(true);var bb=new THREE.Box3().setFromObject(pl),mt=-1e9;for(var ix=0;ix<=5;ix++)for(var iz=0;iz<=5;iz++)mt=Math.max(mt,terrainY(bb.min.x+(bb.max.x-bb.min.x)*ix/5,bb.min.z+(bb.max.z-bb.min.z)*iz/5));holder.position.y=mt-1.05+.35}
+          if(pl){holder.updateMatrixWorld(true);var bb=new THREE.Box3().setFromObject(pl)
+            // the plot sits low, level with the path in front of it: the ground under it is flattened to the path height
+            // (blending out over 9 m) and the base's top ends up just above the grass instead of on a cliff of its own
+            var fx=x+dir.x*(bb.max.x-bb.min.x)*.5,fz=z+dir.z*(bb.max.z-bb.min.z)*.5,y0=terrainY(fx,fz);var near=Math.hypot((x+45)/54,(z+68)/34)<1.35;if(near)y0=Math.max(y0,lakeSurface+.9);flattenPad(bb,y0,9);holder.position.y=y0-1.75-1.05+.35}
           holder.traverse(function(m){if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.bookIndex=i}})
           world.add(holder);chunks.push(holder)
           el.site[5]=r.hx;el.site[6]=r.hz
