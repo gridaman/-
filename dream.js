@@ -253,11 +253,12 @@ window.composeBuilding=async function(book){
  const c={hue:HUE[book.design?.hue]||'blue',r,level,grow:[.56,.68,.78,.88,.96,1.06][level]||1}
  const g=new THREE.Group()
  // only the house itself: the book's meaning is carried by its emblem, not by scattered props
+ // the recipe builds the concept's whole scene (house + scenery); the diorama sets it on a concept base
  const scratch=new THREE.Group(),main=await (RECIPES[key]||RECIPES.farmhouse)(scratch,c)
- if(main)g.add(main)
  const s=main?main.userData.size:new THREE.Vector3(10,10,10)
  let dress=null
- if(window.dressBuilding)dress=await window.dressBuilding(g,book,c,main,s).catch(e=>console.warn('dress',e))
+ if(window.dressBuilding)dress=await window.dressBuilding(g,book,c,main,s,scratch,key).catch(e=>{console.warn('dress',e);return null})
+ if(!scratch.parent)g.add(scratch)
  villageGroups.add(g)
  return {group:g,hx:dress?dress.side:s.x/2,hz:dress?dress.front-2:s.z/2,height:s.y,name:dress?.emblem?dress.emblem+'의 집':NAMES[key]||'책의 집',level,main}
 }
