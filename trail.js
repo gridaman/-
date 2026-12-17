@@ -256,6 +256,13 @@
         gates.forEach(function(gt){var cx=pathX(gt.z0);[-1,1].forEach(function(sd){var px=cx+sd*8.5,post=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,7,12),new THREE.MeshStandardMaterial({color:0xfdf6ea,roughness:.6}));post.position.set(px,terrainY(px,gt.z0)+3.3,gt.z0);world.add(post);chunks.push(post)
           var flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshStandardMaterial({color:(window.genreInfo?window.genreInfo(gt.g).color:'#888'),side:THREE.DoubleSide,roughness:.7}));flag.position.set(px+sd*1.35,terrainY(px,gt.z0)+5.9,gt.z0);flag.userData.anim=true;world.add(flag);chunks.push(flag)})})
       })()
+      // every district is its own terrace: its ground is levelled to one height (each a little apart from the
+      // last, stepping 1.6 m up or down) and the step between two districts happens in the cross street
+      ;(function(){var prev=null;gates.forEach(function(gt,k){var zc=(gt.z0+gt.z1)/2,h=terrainY(pathX(zc),zc)
+        if(prev!=null){var d=h-prev;if(Math.abs(d)<1.6)h=prev+(k%2?1.6:-1.6);else h=prev+Math.sign(d)*Math.min(Math.abs(d),3)}
+        h=Math.max(h,lakeSurface+1.2);gt.h=h;prev=h
+        var xs=[];for(var z=gt.z1;z<=gt.z0;z+=4)xs.push(pathX(z));var bb={min:{x:Math.min.apply(null,xs)-58,z:gt.z1+5},max:{x:Math.max.apply(null,xs)+64,z:gt.z0-5}}
+        flattenPad(bb,h+.15,7)})})()
       gates.forEach(function(gt){
         var gx=pathX(gt.z),gb=terrainY(gx,gt.z);clearZone(gx,gt.z,9)
         if(!window.composeDistrict)return
@@ -283,7 +290,7 @@
           if(pl){holder.updateMatrixWorld(true);var bb=new THREE.Box3().setFromObject(pl)
             // the plot sits low, level with the path in front of it: the ground under it is flattened to the path height
             // (blending out over 9 m) and the base's top ends up just above the grass instead of on a cliff of its own
-            var fx=x+dir.x*(bb.max.x-bb.min.x)*.5,fz=z+dir.z*(bb.max.z-bb.min.z)*.5,y0=terrainY(fx,fz);var near=Math.hypot((x+45)/54,(z+68)/34)<1.35;if(near)y0=Math.max(y0,lakeSurface+.9);flattenPad(bb,y0,9);holder.position.y=y0-1.25-1.05+.35}
+            var fx=x+dir.x*(bb.max.x-bb.min.x)*.5,fz=z+dir.z*(bb.max.z-bb.min.z)*.5,y0=terrainY(fx,fz);var near=Math.hypot((x+45)/54,(z+68)/34)<1.35;if(near)y0=Math.max(y0,lakeSurface+.9);flattenPad(bb,y0,9);holder.position.y=y0-.9-1.05+.35}
           holder.traverse(function(m){if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.bookIndex=i}})
           world.add(holder);chunks.push(holder)
           el.site[5]=r.hx;el.site[6]=r.hz
@@ -432,7 +439,7 @@
       env:{night:envNight,weather:envWeather,sunDir:envSunDir,sunColor:envSunColor,skyColor:envSkyColor,groundColor:envGroundColor,fogColor:envFogColor,fogDensity:envFogDensity},
       weakGPU:weakGPU,softwareGPU:softwareGPU,hash:hash,noise:latticeNoise,pathX:pathX,styleToon:styleToon,toonRamp:toonRamp,offset:CHARACTER_GROUND_OFFSET,
       surfaceY:function(x,z){return surfaceY(x,z)},labels:function(){return labels},districts:function(){return districts},pathX:function(z){return pathX(z)},body:body,motion:function(){return {moving:moving,run:run,blend:moveBlend}},renderFrame:function(){renderFrame()},chunks:function(){return chunks},library:function(){return library},
-      excursion:function(){return excursion},setNight:function(b){night=!!b},setWeather:function(w){weather=weatherTarget=w},clearZone:clearZone,
+      flattenPad:function(bb,y,m){flattenPad(bb,y,m)},excursion:function(){return excursion},setNight:function(b){night=!!b},setWeather:function(w){weather=weatherTarget=w},clearZone:clearZone,
       yaw:function(v){if(v!=null)yaw=v;return yaw},pitch:function(v){if(v!=null)pitch=v;return pitch},zoomLevel:function(v){if(v!=null)zoom=v;return zoom},halt:halt,
       arrive:arrive,leave:leaveField,parts:{terrain:terrain,grassNear:grassNear,grassFar:grassFar,assetForest:assetForest,lake:lake,stream:stream,bloom:compositeMat,mountains:mountainMesh}})
 
