@@ -35,28 +35,42 @@
   grp.position.set(d.x0+1.3,0,d.z0+1.3);grp.rotation.y=-.6;d.g.add(grp)
   play(f,flagClip,Math.random())}
 
- // ── birds: a low-poly body with two wings; wing tips are a morph target
- let birdGeo=null
- function birdGeometry(){if(birdGeo)return birdGeo
-  const v=[0,0,.7, -.18,0,-.5, .18,0,-.5,  0,0,.7, .18,0,-.5, 0,-.2,-.3,  0,0,.7, 0,-.2,-.3, -.18,0,-.5,
-   0,0,.25, -1.1,.05,-.15, 0,0,-.35,  0,0,.25, 0,0,-.35, 1.1,.05,-.15]
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3))
-  const up=v.slice();[30,40].forEach(i=>{up[i+1]=.75;up[i]*=.75});g.morphAttributes.position=[new THREE.Float32BufferAttribute(up,3)]
-  g.computeVertexNormals();return birdGeo=g}
- const flap=new THREE.AnimationClip('flap',.5,[new THREE.NumberKeyframeTrack('.morphTargetInfluences[0]',[0,.25,.5],[0,1,0])])
- function circleClip(cx,cz,y,r,dur,dir){const n=16,T=[],P=[],R=[]
-  for(let i=0;i<=n;i++){const t=i/n,a=dir*t*Math.PI*2,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r
-   T.push(t*dur);P.push(x,y+Math.sin(t*Math.PI*4)*1.5,z)
-   const tx=-Math.sin(a)*dir,tz=Math.cos(a)*dir;R.push(...Q(UP,Math.atan2(tx,tz)))}
-  return new THREE.AnimationClip('circle',dur,[new THREE.VectorKeyframeTrack('.position',T,P),new THREE.QuaternionKeyframeTrack('.quaternion',T,R)])}
- let flock=null,lastD=null
- function birds(D){if(flock){flock.traverse(o=>{if(o.isMesh)o.material.dispose()});W.scene.remove(flock);mixers.forEach(m=>{if(m.userData.bird)mixers.delete(m)})}
+ // ── birds and a horse from the three.js examples (Parrot, Flamingo, Stork, Horse by mirada, ro.me, CC BY-NC-SA 3.0).
+ // Each carries its own keyframe morph animation (wing flap, gallop); a path clip moves it around.
+ const gl=new THREE.GLTFLoader(),models={}
+ const model=n=>models[n]||(models[n]=new Promise((ok,no)=>gl.load('assets/three-models/'+n+'.glb',ok,undefined,no)))
+ function animal(gltf,size){const src=gltf.scene.getObjectByProperty('isMesh',true),mesh=new THREE.Mesh(src.geometry,src.material)
+  mesh.name=src.name;mesh.morphTargetInfluences=src.morphTargetInfluences.slice();mesh.morphTargetDictionary=src.morphTargetDictionary
+  if(!src.userData.toon){const ca=src.geometry.attributes.color
+   // flat-shaded Phong as in the three.js bird examples; colours lifted a touch for the bright village
+   if(ca){const c=new THREE.Color();for(let n=0;n<ca.count;n++){c.setRGB(ca.getX(n),ca.getY(n),ca.getZ(n)).convertSRGBToLinear().lerp(new THREE.Color(ca.getX(n),ca.getY(n),ca.getZ(n)),.55);ca.setXYZ(n,c.r,c.g,c.b)}}
+   src.userData.toon=new THREE.MeshPhongMaterial({vertexColors:!!ca,morphTargets:true,flatShading:true,shininess:8,specular:0x222222,side:THREE.DoubleSide})}
+  mesh.material=src.userData.toon;mesh.castShadow=true;mesh.frustumCulled=false
+  const sz=new THREE.Box3().setFromBufferAttribute(src.geometry.attributes.position).getSize(new THREE.Vector3()),k=size/Math.max(sz.x,sz.y,sz.z)
+  const hold=new THREE.Group(),inner=new THREE.Group();inner.add(mesh);mesh.scale.setScalar(k);hold.add(inner)
+  const m=new THREE.AnimationMixer(mesh),a=m.clipAction(gltf.animations[0]);a.play();m.setTime(Math.random()*gltf.animations[0].duration);m.userData={root:mesh,bird:true};mixers.add(m)
+  return {hold,inner,action:a}}
+ function pathClip(pts,speed){const T=[],P=[],R=[];let t=0
+  pts.forEach((p,i)=>{if(i)t+=p.distanceTo(pts[i-1])/speed;T.push(t);P.push(p.x,p.y,p.z)
+   const q=pts[Math.min(i+1,pts.length-1)],o=pts[Math.max(i-1,0)];R.push(...Q(UP,Math.atan2(q.x-o.x,q.z-o.z)))})
+  return new THREE.AnimationClip('path',t,[new THREE.VectorKeyframeTrack('.position',T,P),new THREE.QuaternionKeyframeTrack('.quaternion',T,R)])}
+ let flock=null,lastD=null,birdsBuilt=0
+ async function birds(D){const build=++birdsBuilt
+  let G;try{G=await Promise.all(['Parrot','Flamingo','Stork','Horse'].map(model))}catch(e){console.warn('animals',e);return}
+  if(build!==birdsBuilt)return
+  if(flock){W.scene.remove(flock);mixers.forEach(m=>{if(m.userData.bird)mixers.delete(m)})}
   flock=new THREE.Group();flock.name='birds';W.scene.add(flock)
-  const mat=toon('#fbf7ee',{side:THREE.DoubleSide,morphTargets:true})
   D.forEach((d,k)=>{const zm=(d.z0+d.z1)/2,cx=W.pathX(zm)+6,y=(W.surfaceY?.(cx,zm)||0)+24+k%2*4
-   for(let i=0;i<3;i++){const b=new THREE.Mesh(birdGeometry(),mat);b.scale.setScalar(1.3);flock.add(b)
-    const m=play(b,circleClip(cx,zm,y+i*1.2,22+i*3,22+i*2,k%2?1:-1),i*.12+k*.3);m.userData.bird=true
-    const a=m.clipAction(flap);a.time=i*.17;a.timeScale=.9+i*.12;a.play()}})}
+   for(let i=0;i<3;i++){const kind=(i+k)%3,b=animal(G[kind],[2.6,3.6,3.4][kind]);flock.add(b.hold)
+    const r=22+i*3,dir=k%2?1:-1,pts=[];for(let s=0;s<=24;s++){const a=dir*s/24*Math.PI*2;pts.push(new THREE.Vector3(cx+Math.cos(a)*r,y+i*1.6+Math.sin(s/24*Math.PI*4)*1.4,zm+Math.sin(a)*r))}
+    play(b.hold,pathClip(pts,7+i),Math.random()).userData.bird=true}})
+  // the horse gallops down one side of the village road and back up the other
+  const zs=D[0].z0+20,ze=D[D.length-1].z1-10,go=[],back=[]
+  for(let z=zs;z>=ze;z-=6){const x=W.pathX(z)+11;go.push(new THREE.Vector3(x,W.surfaceY(x,z),z))}
+  for(let z=ze;z<=zs;z+=6){const x=W.pathX(z)-11;back.push(new THREE.Vector3(x,W.surfaceY(x,z),z))}
+  const h=animal(G[3],5.2);flock.add(h.hold);h.action.timeScale=1.1
+  play(h.hold,pathClip([...go,...back,go[0].clone()],11),0).userData.bird=true
+ }
 
  const dressed=new WeakSet()
  W.hooks.push(dt=>{
