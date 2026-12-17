@@ -99,7 +99,7 @@ const RECIPES={
   return main
  },
  observatory:async(g,c)=>{
-  const main=await put(g,'space/basemodule_E',0,-1,{w:12,sy:c.grow})
+  const main=window.buildObservatory?window.buildObservatory(g,c):await put(g,'space/basemodule_E',0,-1,{w:12,sy:c.grow})
   const t=await put(g,'space/structure_tall',-9,-4,{w:6});await put(g,'space/roofmodule_solarpanels',-9,-4,{w:5,y:t.userData.size.y})
   await put(g,'space/windturbine_tall',9,-5,{h:13});await put(g,'space/lights',6,6,{h:4.5,glow:0xffffff,gi:.3})
   await put(g,'space/landingpad_small',-8,6,{w:6});await put(g,'space/lander_A',-8,6,{w:3.6,y:1.2,anim:{bob:.8,amp:.25}})
@@ -248,7 +248,7 @@ async function surroundings(g,c,places){
 const villageGroups=new Set()
 window.composeBuilding=async function(book){
  const r=seeded(book.t+'|'+(book.a||''))
- const key=book.k||FROM_RULE[book.design?.id]||'farmhouse'
+ const key=conceptOf(book)
  const level=window.bookLevel?window.bookLevel(book.p):0
  const c={hue:HUE[book.design?.hue]||'blue',r,level,grow:[.56,.68,.78,.88,.96,1.06][level]||1}
  const g=new THREE.Group()
@@ -267,6 +267,11 @@ window.composeBuilding=async function(book){
 window.conceptName=k=>NAMES[k]||'책의 집'
 window.__dream={put,template,drift,sparkle,seeded,ring,animate,spriteTex}
 window.conceptFromRule=id=>FROM_RULE[id]
+// a book whose content has its own signature also gets that signature's building, so two science books
+// or two tower books no longer look alike
+const SIGKEY={cosmos:'observatory',dna:'spacebase',egg:'church',marlin:'watchtower',rose:'planet',wind:'windmill',balloon:'inn'}
+function conceptOf(book){const sig=window.signatureOf?window.signatureOf(book):null;return SIGKEY[sig]||book.k||FROM_RULE[book.design?.id]||'farmhouse'}
+window.conceptOf=conceptOf
 
 // ───────────────────────── shared mood (sky, light, fog) applied after trail.js each frame
 let mood=null,active=null
@@ -406,7 +411,7 @@ window.prefetchRoom=async function(){if(prefetched)return;prefetched=true
  await idle();roomEnv()}
 setTimeout(()=>window.prefetchRoom(),8000)
 window.enterRoom=async function(book,opts={}){
- const key=book.k||FROM_RULE[book.design?.id]||'farmhouse',spec=ROOMS[key]||ROOMS.farmhouse,r=seeded(book.t+'room'),col=COLORS[book.design?.hue]||'red'
+ const key=conceptOf(book),spec=ROOMS[key]||ROOMS.farmhouse,r=seeded(book.t+'room'),col=COLORS[book.design?.hue]||'red'
  const g=new THREE.Group(),frames=[],cover=new THREE.Color(book.c||'#c88')
  const tint=cover.clone().lerp(new THREE.Color(0xffffff),.55).getHex()
  // The archive: Poly Haven (CC0) furniture in real metres, scaled to the 4.6 m avatar

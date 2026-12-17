@@ -112,7 +112,7 @@ window.questReward=id=>REWARDS[id]
 // ── each concept gets its own ground: what the base is made of, how its top is painted, how its signs look
 const STYLE={
  planet:{ground:'night',side:'#232a4a',sign:'neon',round:true},
- observatory:{ground:'metal',side:'#3d4452',sign:'neon'},
+ observatory:{ground:'night',side:'#232a4a',sign:'neon'},
  spacebase:{ground:'metal',side:'#3d4452',sign:'neon'},
  inn:{ground:'cobble',side:'#6b5340',sign:'wood'},
  windmill:{ground:'meadow',side:'#7a5a3c',sign:'wood',round:true},
@@ -207,7 +207,7 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  const bb=new THREE.Box3();scene.updateMatrixWorld(true)
  scene.traverse(o=>{if(!o.isMesh)return;let p=o,fly=false;while(p&&p!==scene){const a=p.userData.anim;if(a&&(a.orbit||a.bob))fly=true;p=p.parent}if(fly)return;const b=new THREE.Box3().setFromObject(o);bb.union(b)})
  if(bb.isEmpty())bb.set(new THREE.Vector3(-hx,0,-hz),new THREE.Vector3(hx,1,hz))
- const sx0=Math.max(-17,Math.min(bb.min.x,-hx)),sx1=Math.min(17,Math.max(bb.max.x,hx)),sz0=Math.max(-15,Math.min(bb.min.z,-hz)),sz1=Math.min(13,Math.max(bb.max.z,hz))
+ const sx0=Math.max(-17,Math.min(bb.min.x,-hx,-(hx+8.2))),sx1=Math.min(17,Math.max(bb.max.x,hx)),sz0=Math.max(-15,Math.min(bb.min.z,-hz)),sz1=Math.min(13,Math.max(bb.max.z,hz))
  const TH=themesOf(book),sea=TH.includes('sea')
  let ground=ST.ground
  if(GENERIC.has(ground)){if(sea)ground='sea';else if(TH.includes('forest'))ground='forest';else if(TH.includes('flower'))ground='garden';else if(TH.includes('desert'))ground='dirt'}
@@ -264,6 +264,11 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  if(quests.life)for(let i=0;i<4;i++)jobs.push(put(g,'q/'+(i%2?'Flower_3_Group':'Bush_Common_Flowers'),(i<2?-1:1)*(hx*.6+i%2*1.6),hz+1,{w:1.6,y:B}))
  if(quests.catch||L>=5){const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:D.spriteTex('spark1'),color:0xffc84a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(eh*1.4,eh*1.4,1);halo.position.set(right-1.6,B+1+eh*.55,zf);g.add(halo)
   drift(g,{count:W.weakGPU?24:60,w:6,d:6,h:eh+4,y0:B,x:right-1.6,z:zf,sprite:'spark1',size:.9,color:'#ffd56a',add:true,vy:1,sway:.4,twinkle:true,rand:r})}
+ // the book's own signature piece, chosen from what it is about; clear the concept props from its spot first
+ if(window.bookSignature){const o={B,cx,cz,top:s.y,sideX:-(hx+5.2),backZ:-Math.min(hz*.4,3),seaX:seaStrip?edgeL+seaStrip*.42:null}
+  const id=window.signatureOf(book),spot=new THREE.Vector3(o.sideX,0,o.backZ),local=['dna','egg','rose','books'].includes(id)
+  if(local){scene.updateMatrixWorld(true);[...scene.children].forEach(ch=>{if(ch===main)return;const b=new THREE.Box3().setFromObject(ch);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3());if(Math.hypot(c.x-spot.x,c.z-spot.z)<4.2)scene.remove(ch)})}
+  window.bookSignature(g,book,o)}
  g.userData.anim=(dt,t)=>{const n=W.env?.night?.value||0;glowMats.forEach(m=>{if(m.emissive)m.emissiveIntensity=.45+n*1.2;else if(m.color)m.color.setScalar(.85+n*.3)})}
  await Promise.all(jobs.map(j=>Promise.resolve(j).catch(()=>null)))
  ;(window.__dressed||(window.__dressed=[])).push({g,em,book,col,h:s.y,x0:cx-Wd/2+1.5,x1,z0:cz-Dd/2+1.5,z1,flagY:B})
