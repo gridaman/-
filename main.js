@@ -1,6 +1,6 @@
 import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook} from './books.js'
-import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,createElement} from 'lucide'
+import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
 import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
@@ -78,7 +78,7 @@ let busyTimer
 function busy(text){clearTimeout(busyTimer);const el=$('busy');if(!text){el.hidden=true;return}busyTimer=setTimeout(()=>{el.hidden=false},120);$('busyText').textContent=text}
 onProgress((p,label)=>{const el=$('busyBar');if(el)el.style.width=Math.round(p*100)+'%';if(!$('busy').hidden&&label)$('busyText').textContent=label+(p<1?' '+Math.round(p*100)+'%':'')})
 function refresh(){
-localStorage.grove=JSON.stringify(books);renderMarks();$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote))
+localStorage.grove=JSON.stringify(books);renderMarks();$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote));renderDock()
 }
 function village(jump=null,reset=false){
 clear();closeDoor();travel++;busy();$('leave').hidden=true;inside=null;room=null;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
@@ -152,6 +152,7 @@ function askDoor(b){
  $('doorText').textContent=pageText(b)+' 읽음 · '+(b.q.length?'문장 '+b.q.length+'개가 벽에 걸려 있어요.':'아직 걸린 문장이 없어요.')
  const away=b.upd?Math.floor((Date.now()-b.upd)/864e5):0
  if(away>=3&&b.p<100&&((b.log||[]).length||b.q.length)){$('doorText').textContent=away+'일 만이에요. '+(b.read?'지난번 '+b.read+'쪽까지 읽었어요. ':'');const a=document.createElement('button');a.className='linkish';a.textContent='지난 이야기 보기';a.onclick=()=>{closeDoor();recap(b)};$('doorText').append(a)}
+ {const open=questState(b).filter(q=>q.open&&!q.done);if(open.length){const a=document.createElement('button');a.className='linkish quest-nudge';a.textContent='읽기 퀘스트 '+open.length+'개가 기다려요 · '+open[0].title;a.onclick=()=>{closeDoor();quests(b)};$('doorText').append(a)}}
  $('doorYes').onclick=()=>{closeDoor();goRoom(b,null,true)}
  $('doorNo').onclick=()=>{closeDoor();canvas.focus({preventScroll:true})}
  $('doorLv').onclick=()=>{closeDoor();progress(b)}
@@ -159,6 +160,7 @@ function askDoor(b){
  setTimeout(()=>$('doorYes').focus({preventScroll:true}),30)
 }
 async function goRoom(b,from=null,opening=false){
+ window.__roomTour?.()
  $('modal').close();clear();closeDoor();travel++;$('hint').hidden=true;$('leave').hidden=false;inside=b;room=b;refresh();$('home').lastChild.textContent='마을로'
  if(opening){const f=$('fade');f.hidden=false;f.classList.add('on');await new Promise(r=>setTimeout(r,420))}
  const info=await window.enterRoom(b,{fromFrame:from})
@@ -221,6 +223,7 @@ $('menu').onclick=()=>{
  ico(row('마을 배경 · '+((window.villageThemes||[]).find(t=>t.key===window.villageTheme?.())?.name||''),()=>{show('마을 배경','<p class=sub>책의 건물이 잘 보이도록 바닥과 하늘을 골라요.</p><div class=themes id=themes></div>')
   ;(window.villageThemes||[]).forEach(t=>{const b=document.createElement('button');b.className='theme'+(window.villageTheme()===t.key?' on':'');b.dataset.k=t.key;b.innerHTML='<i></i><span></span>';b.lastChild.textContent=t.name;b.onclick=()=>{window.villageTheme(t.key);$('modal').close();toast('마을 배경을 '+t.name+'(으)로 바꿨어요')};$('themes').append(b)})}),MapIcon)
  ico(row('마을 처음 위치로',()=>{$('modal').close();loadTrail()}),Undo2)
+ ico(row('처음 안내 다시 보기',()=>{$('modal').close();tour(inside?'room':'village',true)}),Compass)
 }
 setTimeout(()=>$('hint').hidden=true,5500)
 $('leave').onclick=()=>room?village(room):goRoom(inside)
@@ -498,3 +501,82 @@ $('scan').onclick=()=>{scan=true;$('file').click()};$('photo').onclick=()=>{scan
 $('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);status.textContent='사진을 읽고 있어요…'
 try{if(scan){let code=(await new BrowserMultiFormatReader().decodeFromImageUrl(url)).getText();if(!/^97[89]\d{10}$/.test(code))throw Error();query.value=code;search()}else{let img=new Image;img.src=url;await img.decode();paint.value=color(img);status.textContent='표지 색을 적용했어요. 제목을 입력해 주세요.'}}catch{status.textContent='사진을 읽지 못했어요. 다시 찍거나 직접 입력하세요.'}finally{URL.revokeObjectURL(url);e.target.value=''}}
 }
+
+// ── Action dock: every main thing you can do, always visible with a label.
+// In the village it holds the map, shelf, quests, sentence box and "leave a sentence";
+// inside a building it turns into that book's journal, quests, progress and sentence.
+function openQuestCount(b){return questState(b).filter(q=>q.open&&!q.done).length}
+function questBoard(){
+ const list=books.map(b=>({b,n:openQuestCount(b),st:questState(b)})).sort((x,y)=>y.n-x.n)
+ const total=list.reduce((s,o)=>s+o.n,0)
+ show('읽기 퀘스트','<p class=sub>'+(total?'지금 할 수 있는 퀘스트가 '+total+'개 있어요. 책을 고르면 바로 시작해요.':'열린 퀘스트를 다 했어요. 진도를 기록하면 다음 퀘스트가 열려요.')+'</p><div id=qbl></div>')
+ list.forEach(({b,n,st})=>{const next=st.find(q=>q.open&&!q.done),locked=st.find(q=>!q.open),done=st.filter(q=>q.done).length
+  const e=row('',()=>quests(b),$('qbl'));e.classList.add('qrow');e.innerHTML='<span class=dot></span><b></b><small></small><em></em>'
+  e.querySelector('.dot').style.background=b.c;e.querySelector('b').textContent=b.t
+  e.querySelector('small').textContent=next?'다음: '+next.title:locked?'Lv.'+locked.lv+'에 '+locked.title+' 열림':'모두 완료'
+  e.querySelector('em').textContent=n?n+'개 열림':done+'/'+st.length+' 완료';if(n)e.classList.add('hot')})
+}
+function dockBtn(icon,label,fn,{primary=false,id='',badge=0}={}){
+ const b=document.createElement('button');if(id)b.id=id;if(primary)b.className='primary';b.setAttribute('aria-label',label+(badge?' · '+badge:''))
+ b.append(createElement(icon));const s=document.createElement('span');s.textContent=label;b.append(s)
+ if(badge){const i=document.createElement('i');i.textContent=badge;b.append(i)}
+ b.onclick=fn;return b
+}
+function renderDock(){
+ let d=$('dock');if(!d){d=document.createElement('nav');d.id='dock';d.setAttribute('aria-label','할 수 있는 것');document.body.append(d)}
+ const b=inside,items=[]
+ if(!b){const n=books.filter(o=>openQuestCount(o)).length
+  items.push(dockBtn(MapIcon,'지도',()=>villageMap(),{id:'dMap'}),dockBtn(Library,'서재',()=>shelf(),{id:'dShelf'}),
+   dockBtn(ListChecks,'퀘스트',questBoard,{id:'dQuest',badge:n}),dockBtn(Quote,'문장함',()=>gallery(),{id:'dNotes'}),
+   dockBtn(PenLine,'문장 남기기',()=>feed(),{primary:true,id:'dFeed'}))}
+ else{const n=openQuestCount(b)
+  items.push(dockBtn(NotebookPen,'감상 일지',()=>journal(b),{id:'dJournal'}),dockBtn(ListChecks,'읽기 퀘스트',()=>quests(b),{id:'dQuest',badge:n}),
+   dockBtn(ChartNoAxesColumn,'진도 기록',()=>progress(b),{id:'dProgress'}),dockBtn(Quote,'이 책 문장',()=>gallery(b),{id:'dNotes'}),
+   dockBtn(PenLine,'문장 남기기',()=>feed('',b),{primary:true,id:'dFeed'}))}
+ d.replaceChildren(...items);document.body.classList.toggle('in-room',!!b)
+}
+
+// ── First-visit tour: a few coach marks pointing at the real controls. Shown once per place; the menu can replay it.
+const TOURS={
+ village:[
+  {t:'책마을에 온 걸 환영해요',d:'읽는 책 한 권이 건물 한 채가 돼요. 진도를 기록할수록 건물이 자라고, 장르마다 색이 다른 구역에 모여요.'},
+  {el:()=>[...document.querySelectorAll('#labels button')].filter(e=>!e.hidden&&e.book&&e.getBoundingClientRect().width>80).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-innerHeight*.4)-Math.abs(b.getBoundingClientRect().top-innerHeight*.4))[0],t:'건물 이름표',d:'이름표를 누르면 그 건물 앞으로 걸어가요. 문 앞에서 들어가기를 누르면 책의 방이 열려요. WASD·방향키나 드래그로도 움직여요.'},
+  {el:()=>$('dMap'),t:'지도',d:'구역과 건물을 한눈에 보고, 누르면 바로 그곳으로 가요.'},
+  {el:()=>$('dQuest'),t:'읽기 퀘스트',d:'레벨이 오를 때마다 첫인상, 질문 하나 같은 짧은 퀘스트가 열려요. 숫자는 퀘스트가 기다리는 책의 수예요.'},
+  {el:()=>$('dFeed'),t:'문장 남기기',d:'마음에 남은 문장을 적으면 그 책의 방 벽에 액자로 걸리고, 문장에 어울리는 작은 세계가 생겨요.'},
+  {el:()=>$('add'),t:'책 추가',d:'새로 읽는 책은 여기서 제목이나 ISBN 바코드로 추가해요.'}],
+ room:[
+  {t:'책의 방',d:'이 방은 한 권의 책을 위한 공간이에요. 벽의 액자, 책상, 칠판을 눌러 볼 수 있어요.'},
+  {el:()=>$('dJournal'),t:'감상 일지',d:'책상과 같은 곳이에요. 오늘 읽은 쪽수와 생각을 날짜별로 남겨요.'},
+  {el:()=>$('dQuest'),t:'읽기 퀘스트',d:'방의 칠판과 같아요. 열린 퀘스트를 하나씩 하면 칠판에 체크가 쌓여요.'},
+  {el:()=>$('dProgress'),t:'진도 기록',d:'읽은 쪽수를 적으면 레벨이 오르고, 다음 퀘스트가 열려요.'},
+  {el:()=>$('leave'),t:'나가기',d:'다 둘러봤으면 여기서 마을로 돌아가요.'}]
+}
+function tour(kind,force=false){
+ const seen=JSON.parse(localStorage['grove-tour']||'{}');if(seen[kind]&&!force)return
+ if(document.getElementById('coach')||$('modal').open)return
+ const steps=TOURS[kind];let i=0
+ const box=document.createElement('div');box.id='coach';box.innerHTML='<div class=hole></div><div class=tip role=dialog aria-live=polite><small></small><b></b><p></p><div><button class=skip>건너뛰기</button><button class=next>다음</button></div></div>'
+ document.body.append(box);stop()
+ const hole=box.querySelector('.hole'),tip=box.querySelector('.tip')
+ const follow=setInterval(()=>draw(),300)
+ const end=()=>{clearInterval(follow);seen[kind]=1;localStorage['grove-tour']=JSON.stringify(seen);box.remove();removeEventListener('resize',draw);removeEventListener('keydown',key,true)}
+ const key=e=>{if(e.key==='Escape'){e.stopPropagation();end()}else if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();next()}}
+ function draw(){const st=steps[i],el=st.el?.(),r=el?.getBoundingClientRect()
+  tip.querySelector('small').textContent=(i+1)+' / '+steps.length;tip.querySelector('b').textContent=st.t;tip.querySelector('p').textContent=st.d
+  tip.querySelector('.next').textContent=i===steps.length-1?'시작하기':'다음'
+  if(r&&r.width){const p=8;Object.assign(hole.style,{left:r.left-p+'px',top:r.top-p+'px',width:r.width+p*2+'px',height:r.height+p*2+'px',opacity:1})
+   const tw=Math.min(320,innerWidth-24),below=r.top<innerHeight/2;tip.style.left=Math.max(12,Math.min(innerWidth-tw-12,r.left+r.width/2-tw/2))+'px'
+   tip.style.top=below?r.bottom+p+14+'px':'';tip.style.bottom=below?'':innerHeight-r.top+p+14+'px';tip.classList.remove('center')}
+  else{Object.assign(hole.style,{left:innerWidth/2+'px',top:innerHeight/2+'px',width:'0px',height:'0px',opacity:1});tip.style.left=tip.style.top=tip.style.bottom='';tip.classList.add('center')}
+ }
+ function next(){i++;if(i>=steps.length)return end();draw()}
+ tip.querySelector('.next').onclick=next;tip.querySelector('.skip').onclick=end
+ addEventListener('resize',draw);addEventListener('keydown',key,true);draw();tip.querySelector('.next').focus({preventScroll:true})
+}
+window.bookTour=tour
+// show the village tour once the village has its labels, the room tour on the first visit to a room
+{let tries=0;const t=setInterval(()=>{tries++;const ready=[...document.querySelectorAll('#labels button')].some(e=>!e.hidden&&e.getBoundingClientRect().width)&&$('busy').hidden
+ if(inside||tries>60){clearInterval(t);return}if(ready&&!$('modal').open){clearInterval(t);setTimeout(()=>tour('village'),600)}},1000)}
+window.__roomTour=()=>{let n=0;const t=setInterval(()=>{n++;if(n>40||!inside){clearInterval(t);return}if(room&&$('busy').hidden&&$('fade').hidden){clearInterval(t);setTimeout(()=>room&&tour('room'),900)}},500)}
+renderDock()

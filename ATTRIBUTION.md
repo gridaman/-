@@ -41,3 +41,6 @@ The giant objects beside each book's house, in its archive room and in sentence 
 
 ## three.js RoomEnvironment (MIT)
 `dist/assets/examples/environments/RoomEnvironment.js` from three.js r128 (MIT), used for the village's image-based lighting as in the three.js glTF examples.
+
+## Keyframe animation
+`dist/motion.js` follows the three.js `webgl_animation_keyframes` example (AnimationMixer + KeyframeTracks). Flags and birds are geometry built in code; no model from that example is used.
