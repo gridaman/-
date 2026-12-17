@@ -294,7 +294,7 @@ function setGrade(g){const el=document.getElementById('grade'),v=document.getEle
 let doorCooldown=-1
 function doorWatch(){
  const labels=W.labels(),p=W.player.position
- if(document.getElementById('modal')?.open||document.getElementById('door')?.dataset.open)return
+ if(document.getElementById('modal')?.open||document.getElementById('door')?.dataset.open||document.body.classList.contains('lib-open'))return
  let best=-1,bd=1e9
  labels.forEach((el,i)=>{if(!el.door||!el.facing||!el.book)return;const d=Math.hypot(el.door.x-p.x,el.door.z-p.z);if(d<bd){bd=d;best=i}})
  if(bd>9){doorCooldown=-1;return}
@@ -395,27 +395,36 @@ function roomCamera(dt,camera,player,target){
  camera.position.lerp(want,1-Math.exp(-dt*4));target.lerp(new THREE.Vector3(p.x*.55,2.6,p.z*.5-2.8),1-Math.exp(-dt*5));camera.lookAt(target)
  return true
 }
+// fetch the archive room's furniture while the village is idle, one model at a time, so entering is quick
+const ROOM_BASE=['dungeon/floor_wood_large','dungeon/floor_tile_large','dungeon/wall','restaurant/wall','ph/painted_wooden_table','ph/fancy_picture_frame_01','ph/hanging_picture_frame_02','ph/hanging_picture_frame_01','ph/standing_chalkboard_01','ph/painted_wooden_chair_01','ph/desk_lamp_arm_01','ph/book_encyclopedia_set_01','ph/painted_wooden_shelves','ph/Shelf_01','ph/ArmChair_01','ph/Rockingchair_01','ph/Lantern_01','ph/potted_plant_04']
+let prefetched=false
+window.prefetchRoom=async function(){if(prefetched)return;prefetched=true
+ const idle=()=>new Promise(r=>(window.requestIdleCallback||((f)=>setTimeout(f,200)))(r,{timeout:1500}))
+ for(const n of ROOM_BASE){await idle();await template(n).catch(()=>null)}
+ await idle();roomEnv()}
+setTimeout(()=>window.prefetchRoom(),8000)
 window.enterRoom=async function(book,opts={}){
  const key=book.k||FROM_RULE[book.design?.id]||'farmhouse',spec=ROOMS[key]||ROOMS.farmhouse,r=seeded(book.t+'room'),col=COLORS[book.design?.hue]||'red'
  const g=new THREE.Group(),frames=[],cover=new THREE.Color(book.c||'#c88')
  const tint=cover.clone().lerp(new THREE.Color(0xffffff),.55).getHex()
  // The archive: Poly Haven (CC0) furniture in real metres, scaled to the 4.6 m avatar
  const S=3,hits=[]
- await Promise.all([shell(g,spec.shell,tint),
-  put(g,'ph/painted_wooden_shelves',-9.2,5.4,{s:S,ry:Math.PI/2}),
+ // walls and floor first; the furniture fills in as it arrives (it is usually prefetched already)
+ const later=[put(g,'ph/painted_wooden_shelves',-9.2,5.4,{s:S,ry:Math.PI/2}),
   put(g,'ph/Shelf_01',9.3,5.6,{s:S,ry:-Math.PI/2}),
-  put(g,'tm/SheenChair',5.2,2.2,{w:2.9,ry:-.55}),
+  put(g,'ph/ArmChair_01',5.2,2.2,{s:S,ry:-.55}),
   put(g,'ph/Rockingchair_01',2.2,3.8,{s:S,ry:-.25}),
   put(g,'ph/Lantern_01',7.8,3.8,{s:S*2.2}),
   put(g,'ph/potted_plant_04',-8.6,-5.6,{s:S*1.3}),
-  put(g,'ph/potted_plant_04',8.6,-5.6,{s:S*1.3,ry:1.7})])
+  put(g,'ph/potted_plant_04',8.6,-5.6,{s:S*1.3,ry:1.7})].map(p=>p.catch(()=>null))
+ await shell(g,spec.shell,tint)
  // writing desk with the reading journal
  const desk=new THREE.Group();desk.position.set(-4.6,0,1.2);g.add(desk)
  const table=await put(desk,'ph/painted_wooden_table',0,0,{s:S})
  const top=table?table.userData.size.y:1.9
- await Promise.all([put(desk,'ph/painted_wooden_chair_01',0,2.5,{s:S,ry:Math.PI}),
-  put(desk,'ph/desk_lamp_arm_01',-1.7,-.5,{s:S*.7,y:top,ry:.7,glow:0xffe2a8,gi:.25}),
-  put(desk,'ph/book_encyclopedia_set_01',1.5,-.4,{s:S*.9,y:top,ry:-.2})])
+ later.push(put(desk,'ph/painted_wooden_chair_01',0,2.5,{s:S,ry:Math.PI}).catch(()=>null),
+  put(desk,'ph/desk_lamp_arm_01',-1.7,-.5,{s:S*.7,y:top,ry:.7,glow:0xffe2a8,gi:.25}).catch(()=>null),
+  put(desk,'ph/book_encyclopedia_set_01',1.5,-.4,{s:S*.9,y:top,ry:-.2}).catch(()=>null))
  const log=book.log||[]
  const journal=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.06),new THREE.MeshBasicMaterial({map:noteTexture(log.length?'감상 일지 · '+log.length+'편':'감상 일지',log.length?new Date(log[0].at).toLocaleDateString('ko-KR')+' 마지막 기록':'첫 감상을 적어 보세요'),toneMapped:false}))
  journal.rotation.x=-Math.PI/2+.25;journal.position.set(-.1,top+.04,.15);desk.add(journal)
@@ -426,6 +435,8 @@ window.enterRoom=async function(book,opts={}){
  const slots=[[0,-6.95,0],[-6.3,-6.95,0],[6.3,-6.95,0],[-9.95,-3,Math.PI/2],[9.95,-3,-Math.PI/2],[-9.95,1.4,Math.PI/2],[9.95,1.4,-Math.PI/2]]
  const kinds=['ph/fancy_picture_frame_01','ph/hanging_picture_frame_02','ph/hanging_picture_frame_01']
  const n=Math.min(slots.length,qs.length+1)
+ const frameModels=Array.from({length:n},(_,i)=>template(kinds[i%kinds.length]).catch(()=>null))
+ await Promise.all(frameModels)
  for(let i=0;i<n;i++){
   const [x,z,ry]=slots[i],empty=i===qs.length,f=new THREE.Group();f.position.set(x,0,z);f.rotation.y=ry;g.add(f)
   const fr=await put(f,kinds[i%kinds.length],0,0,{h:i===0?3.6:3.2})
@@ -477,7 +488,7 @@ window.enterRoom=async function(book,opts={}){
  frames.push(...hits)
  const lamp=new THREE.PointLight(spec.light,1.2,26,1.6);lamp.position.set(0,6,1);g.add(lamp)
  const lamp2=new THREE.PointLight(spec.light,.6,20,2);lamp2.position.set(-6,3,-3);g.add(lamp2)
- const env=await roomEnv()
+ const env=await Promise.race([roomEnv(),new Promise(r=>setTimeout(()=>r(null),1200))])
  roomState={book,frames,group:g}
  const bg=new THREE.Color(spec.bg)
  const stars=null
