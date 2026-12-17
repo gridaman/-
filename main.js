@@ -1,6 +1,4 @@
-import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {createRoom} from './cozy/index.js'
+import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook} from './books.js'
 import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
@@ -14,122 +12,25 @@ let books=JSON.parse(localStorage.grove||'null')||[
 ].map(([t,a,g,c,p,q])=>({t,a,g,c,p,q,demo:true}))
 function read(q){
 let has=re=>re.test(q),hash=Array.from(q).reduce((s,c)=>(s*31+c.codePointAt(0))>>>0,71)
-return {hash,night:has(/밤|어둠|어두|우주|별[을빛이들은과로에]?|달빛|달이|초승달|보름달|새벽|그리움|night|moon|star/i),sea:has(/바다|파도|호수|강물|물결|배를|해변|눈물|고래|ocean|sea|water/i),heart:has(/사랑|마음|소중|중요|그립|그리|보고 싶|연인|행복|따뜻|좋아|love/i),plant:has(/꽃|장미|봄|잎|나무|정원|씨앗|숲|피어|자라|희망|forest|flower/i),trip:has(/길|여행|낯선|기차|모험|떠나|걸어|걷|도시|꿈|자유|날아|journey|dream/i),rain:has(/빗|비가|비를|슬프|슬픔|울었|소나기|rain/i),snow:has(/눈이 내|눈송|겨울|눈꽃|첫눈|눈밭|snow/i),sun:has(/노을|하늘|태양|햇|아침|일몰|해가|sun/i),moon:has(/달[을빛이과은]|초승달|보름달|moon/i)}
+return {hash,night:has(/밤|어둠|어두|우주|별(?!로|명|안간|반|다른|것|일)|달빛|달이|초승달|보름달|새벽|그리움|night|moon|star/i),sea:has(/바다|파도|호수|강물|물결|배를|해변|눈물|고래|ocean|sea|water/i),heart:has(/사랑|마음|소중|중요|그립|그리|보고 싶|연인|행복|따뜻|좋아|love/i),plant:has(/꽃|장미|봄|잎|나무|정원|씨앗|숲|피어|자라|희망|forest|flower/i),trip:has(/길|여행|낯선|기차|모험|떠나|걸어|걷|도시|꿈|자유|날아|journey|dream/i),rain:has(/빗|비가|비를|슬프|슬픔|울었|소나기|rain/i),snow:has(/눈이 내|눈송|겨울|눈꽃|첫눈|눈밭|snow/i),sun:has(/노을|하늘|태양|햇|아침|일몰|해가|sun/i),moon:has(/달[을빛이과은]|초승달|보름달|moon/i)}
 }
-let inside=null,keys={},taps={},target=null,ctx,mode=0,angle=0,tilt=0,last=0,extra=[],revision=0,downAt,post,layout
-const canvas=document.createElement('canvas')
-canvas.tabIndex=0;canvas.hidden=true;canvas.setAttribute('aria-label','문장 속 방');document.body.append(canvas)
+let inside=null
+const canvas=$('world')
+canvas.tabIndex=0
 $('portrait').remove();$('buddy').replaceChildren(createElement(NotebookPen));$('buddy').style.padding='13px'
-const models=new Map(),loader=new GLTFLoader()
-function place(file,x,y,z,size,spin=0,top=false){
- const rev=revision,url=file.startsWith('@')?'assets/quaternius-nature/'+file.slice(1)+'.gltf':'kit/'+file+'.gltf'
- if(!models.has(url))models.set(url,loader.loadAsync(url))
- models.get(url).then(({scene})=>{
-  if(revision!==rev||!inside)return
-  const object=scene.clone(true),bounds=new T.Box3().setFromObject(object),c=bounds.getCenter(new T.Vector3()),d=bounds.getSize(new T.Vector3()),scale=size/Math.max(d.x,d.y,d.z)
-  object.scale.multiplyScalar(scale);object.position.set(x-c.x*scale,y-(top?bounds.max.y:bounds.min.y)*scale,z-c.z*scale)
-  object.userData.baseY=object.position.y;object.userData.speed=spin
-  object.traverse(m=>{if(m.isMesh)m.receiveShadow=true})
-  ctx.scene.add(object);extra.push(object)
- }).catch(()=>models.delete(url))
+function clear(){stop();$('story').hidden=true;$('labels').replaceChildren()}
+function walk(q,b){
+ const text=q||b.summary||b.t
+ const v=read(text)
+ const wet=/호숫|호수|강둑|강을|강이|냇가|개울|계곡물|물안개|물속|물 위|모래사장|해안가|부두|선착장|저수지|나루터|갈대밭|물새|바닷|바다|연못|파도|강가|강변|강물|시냇|해변|물가|물결|여울|물안개|고래|해안|물빛|수평선|ocean|lake|river|beach|pond|\bsea\b|shore/i.test(text)
+ const forest=/솔밭|수풀|산책로|녹음이|가로수|삼림|숲|나무|고목|오솔길|잎|산림|솔향|밀림|forest|woods|tree/i.test(text)
+ const mountain=/정상에|바위산|산을|산이|설산|골짜기|산길|산맥|산정|봉우리|산꼭대기|산에|절벽|능선|언덕|고개|mountain|ridge|peak|cliff/i.test(text)
+ const type=wet?'lake':forest?'forest':mountain||v.snow?'ridge':v.plant||v.sun||v.heart||/초원|들판|들꽃|풀밭|꽃밭|들녘|벌판|평원|meadow|prairie/i.test(text)?'meadow':v.trip?'forest':v.night?'ridge':['forest','meadow','ridge'][v.hash%3]
+ const night=v.night||v.moon||/달밤|자정|달 아래|별이|별을/.test(text)
+ trail.arrive({...v,type,wet,night},generateHeight(101,101,v.hash))
+ $('angle').lastChild.textContent='산책'
+ return (v.rain?'비 내리는 ':v.snow?'눈 덮인 ':night?'별빛 아래 ':'')+({lake:'호숫가',forest:'숲길',ridge:'산등성이',meadow:'꽃들판'})[type]
 }
-function clear(){stop();revision++;$('story').hidden=true;for(const obj of extra)ctx.scene.remove(obj);extra=[];$('labels').replaceChildren()}
-function furnish(q,b){
- if(!ctx){
-  ctx=createRoom(canvas)
-  const decor=ctx.scene.getObjectByName('decor')
-  post=decor.children[0]
-  post.position.set(-2.088,1.52,-.66);post.rotation.y=Math.PI/2;post.scale.set(3.5,3.5,1)
-  post.children[2].material=post.children[2].material.clone()
- }
- const v=read(q||b.summary||b.t),h=v.hash
- const theme=v.sea||v.rain?'lake':v.snow?'snow':v.plant?'grove':v.trip?'camp':v.night||v.moon?'sky':v.heart?'love':v.sun?'day':['study','grove','day','sky','love'][h%5]
- const night=v.night||v.moon||theme==='sky'
- ctx.mood.set(night?'night':v.rain||v.snow?'dusk':v.heart||v.sun?'golden':'day',true)
- const node=name=>ctx.scene.getObjectByName(name)
- const open=['lake','grove','camp','sky','snow'].includes(theme)
- node('bed').visible=!open
- const chair=node('chair')
- chair.visible=theme!=='camp'
- chair.position.set(open?-.87:1.12,0,open?.32:1.28)
- chair.rotation.y=open?2.48:-.28
- if(open){chair.position.set(-1.64,0,-.95);chair.rotation.y=-.45}
- node('bin').visible=!open
- node('snake-plant').visible=theme!=='snow'
- const tint={grove:0xaad88c,lake:0x82d6ee,camp:0xffcb92,love:0xffc1ae,snow:0xe0efff,sky:0x859adf,day:0xffe8a3,study:0xd7ba93}[theme]
- node('room').traverse(o=>{if(o.isMesh&&o.geometry.type==='ExtrudeGeometry')o.material.color.set(tint)})
- const sx=(open?1.28:1)+(h%5)*.024,sz=(theme==='camp'||theme==='study'?1.23:1)+((h>>>4)%4)*.035
- ctx.scene.scale.set(sx,1,sz)
- const cv=document.createElement('canvas');cv.width=1000;cv.height=700
- const g=cv.getContext('2d');g.fillStyle='#fff4d6';g.fillRect(0,0,1000,700);g.fillStyle='#494031';g.font='bold 52px system-ui';g.fillText(b.t,72,108,850);g.font='bold 48px system-ui'
- const text=Array.from(q||b.summary||'나만의 문장을 남겨 주세요')
- for(let i=0;i<7;i++)g.fillText(text.slice(i*18,i*18+18).join(''),72,220+60*i,850)
- if(post.userData.tex)post.userData.tex.dispose()
- const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;post.userData.tex=tex;post.children[2].material.map=tex
- const rand=j=>{const x=Math.sin(h%7919+j*71.33)*7919;return x-Math.floor(x)}
- if(theme==='lake'){
-  place('hex_water',.67,.075,-1.2,2.12,0,true)
-  place('rock_single_C',-.14,0,-.82,.46)
-  place('waterplant_A',-.12,.04,-.63,.69)
-  place('waterplant_C',1.45,.04,-1.36,.83)
-  for(let j=0;j<8;j++)place(j%3?'waterlily_B':'waterplant_C',.7+.74*Math.cos(j*2.4),.073,-1.19+.75*Math.sin(j*2.4),.19+.22*rand(j),.015)
-  place('building_watermill_blue',.91,.05,-1.68,.94)
- }else if(theme==='grove'){
-  place('@CommonTree_3',.79,0,-1.47,2.32)
-  place('@Bush_Common_Flowers',-.14,0,-1.36,.95)
-  place('@Fern_1',-.42,0,-.62,.8)
-  place('@Flower_4_Group',-1.42,0,-1.7,1.07)
-  place('@Bush_Common',1.39,0,-1.15,1.03)
-  for(let j=0;j<17;j++)place(['@Fern_1','@Flower_3_Group','@Flower_4_Group','@Mushroom_Common'][j%4],.1+rand(j)*1.42,0,-2+rand(j+5)*1.86,.22+rand(j+8)*.55)
- }else if(theme==='camp'){
-  place('tent',.66,0,-1.36,1.64);place('mountain_A_grass_trees',1.26,0,-.38,.76)
-  place('tree_single_A',.02,0,-.6,1.21)
- }else if(theme==='sky'||theme==='snow'){
-  place(theme==='snow'?'mountain_C':'building_tower_A_blue',.73,0,-1.31,1.39)
-  for(let j=0;j<9;j++)place(j%2?'cloud_small':'cloud_big',-.14+rand(j)*1.71,1.15+rand(j+4)*.99,-2+rand(j+7)*1.95,.35+rand(j+2)*.41,.055)
- }else{
-  for(let j=0;j<(v.heart?8:4);j++)place(j%2?'@Flower_3_Group':'@Flower_4_Group',-1.83+rand(j)*.7,0,-2+rand(j+3)*1.7,.28+.48*rand(j+1))
- }
- if(v.plant&&theme!=='grove')place('@Bush_Common_Flowers',-1.44,0,-1.86,.84)
- if(v.night&&theme!=='sky')place('cloud_big',.31,1.93,-.98,.8,.035)
- layout={theme,sx,sz,open}
- setView(0)
-}
-function setView(n){
- mode=n
- const {sx,sz,open}=layout
- const pose=n===2?[-.67,1.52,-.66,Math.PI/2,0]:n===1?[-.58,1.21,.33,-.74,-.24]:[-.94,1.48,1.83,-.46,-.17]
- ctx.camera.position.set(pose[0]*sx,pose[1],pose[2]*sz);angle=pose[3];tilt=pose[4]
- ctx.camera.fov=innerWidth<560?78:68;ctx.camera.updateProjectionMatrix()
- $('angle').lastChild.textContent=['방 안','가까이','문장'][n]
-}
-function resize(){ctx?.pipeline.setSize(innerWidth,innerHeight)}
-window.onresize=resize
-function frame(time){
- requestAnimationFrame(frame)
- if(!inside||!ctx)return
- const dt=Math.min(.05,(time-last)/1000);last=time;ctx.time+=dt
- const down=k=>keys[k]||taps[k]>time?1:0
- const dx=Math.max(down('KeyD'),down('ArrowRight'))-Math.max(down('KeyA'),down('ArrowLeft')),dz=Math.max(down('KeyS'),down('ArrowDown'))-Math.max(down('KeyW'),down('ArrowUp'))
- const {camera,scene}=ctx,p=camera.position,{sx,sz}=layout
- p.x=T.MathUtils.clamp(p.x+1.8*dt*(dx*Math.cos(angle)+dz*Math.sin(angle)),-1.82*sx,1.69*sx)
- p.z=T.MathUtils.clamp(p.z+1.8*dt*(dz*Math.cos(angle)-dx*Math.sin(angle)),-1.95*sz,1.95*sz)
- camera.rotation.set(tilt,angle,0,'YXZ')
- for(let fn of ctx.updatables)fn(dt,ctx.time)
- extra.forEach((obj,i)=>{obj.position.y=obj.userData.baseY+obj.userData.speed*Math.sin(ctx.time+i)})
- ctx.pipeline.render()
-}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);downAt=[e.clientX,e.clientY,angle,tilt]}
-canvas.onpointermove=e=>{if(!downAt)return;angle=downAt[2]-(e.clientX-downAt[0])*.005;tilt=T.MathUtils.clamp(downAt[3]-(e.clientY-downAt[1])*.005,-1.25,1.25)}
-canvas.onpointerup=e=>{
- if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<6){
-  const ray=new T.Raycaster;ray.layers.enableAll();ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},ctx.camera)
-  if(ray.intersectObjects([post,...extra],true).length)$('storyText').click()
- }
- downAt=null
-}
-canvas.onpointercancel=()=>downAt=null
-canvas.onwheel=e=>{ctx.camera.fov=T.MathUtils.clamp(ctx.camera.fov+e.deltaY*.04,35,86);ctx.camera.updateProjectionMatrix()}
 function refresh(){
 localStorage.grove=JSON.stringify(books);$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote))
 }
@@ -137,42 +38,42 @@ function village(jump=null,reset=false){
 clear();$('leave').hidden=true;inside=null;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
 let list=[...books].sort((a,b)=>a.g.localeCompare(b.g)||a.a.localeCompare(b.a))
 let ordered=[];while(list.length){let b=list.shift();ordered.push(b);let j=list.findIndex(o=>o.g===b.g);if(j<0)j=list.findIndex(o=>o.a===b.a);if(j>=0)ordered.push(...list.splice(j,1))}
-canvas.hidden=true;trail.pause(false);for(let b of ordered)b.design=design(b);trail.load(ordered)
+trail.leave();for(let b of ordered)b.design=design(b);trail.load(ordered)
 if(reset||jump)trail.home(ordered.indexOf(jump))
-$('angle').lastChild.textContent='산책'
+$('angle').lastChild.textContent=trail.viewName()
 }
 window.openVolume=b=>enter(b)
 function loadTrail(){village(null,true)}
 function enter(b,i=0){
-$('modal').close();clear();trail.pause(true);canvas.hidden=false;$('hint').hidden=true;$('leave').hidden=false;inside=b;refresh();$('home').lastChild.textContent='나가기'
+$('modal').close();clear();$('hint').hidden=true;$('leave').hidden=false;inside=b;refresh();$('home').lastChild.textContent='나가기'
 const q=b.q[i]||''
-furnish(q,b)
+const where=walk(q,b)
 $('story').hidden=false;$('titleBtn').textContent=b.t+' · '+b.p+'%  ✎';$('titleBtn').onclick=()=>edit(b)
-$('storyText').textContent=q||'첫 문장으로 이 책의 풍경을 만들어 보세요'
+$('storyText').textContent=q||'첫 문장을 남겨 풍경을 바꿔 보세요'
 $('storyText').onclick=()=>q?detail(b,i):feed('',b)
-$('page').textContent=q?(i+1)+' / '+b.q.length:'문장 추가'
+$('page').textContent=where+' · '+(q?(i+1)+' / '+b.q.length:'문장 추가')
 for(let [id,step] of [['prev',-1],['next',1]]){$(id).hidden=b.q.length<2;$(id).onclick=()=>enter(b,(i+step+b.q.length)%b.q.length)}
-setView(0);resize()
+
 }
-$('angle').onclick=()=>{if(inside)setView((mode+1)%3);else $('angle').lastChild.textContent=trail.view()}
+$('angle').onclick=()=>{$('angle').lastChild.textContent=trail.view()}
 $('home').onclick=()=>village()
 const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
 function keyCode(e){return e.code&&e.code!=='Unidentified'?e.code:({'ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD',w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD'})[e.key.toLowerCase()]||e.key}
-function stop(){trail.stop();keys={};taps={};target=null}
+function stop(){trail.stop()}
 window.addEventListener('keydown',e=>{
  if($('modal').open||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable]'))return
  let code=keyCode(e)
- if(movement.has(code)){if(!inside)trail.key(code,true);
-  e.preventDefault();target=null
-  if(!keys[code])taps[code]=performance.now()+110
-  keys[code]=1
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight')trail.key('Shift',true)
+ if(movement.has(code)){trail.key(code,true);
+  e.preventDefault()
   $('hint').hidden=true
   return
  }
  if(e.key==='Escape'&&inside)village()
+ if(inside&&e.key==='Enter'&&!e.target.closest?.('button'))$('storyText').click()
  if(!inside&&e.key==='Enter'&&!e.target.closest?.('button'))trail.near()
 },true)
-window.addEventListener('keyup',e=>{trail.key(keyCode(e),false);delete keys[keyCode(e)]},true)
+window.addEventListener('keyup',e=>{trail.key(e.key==='Shift'?'Shift':keyCode(e),false)},true)
 window.addEventListener('blur',stop)
 document.addEventListener('visibilitychange',stop)
 $('modal').addEventListener('close',()=>{if(inside)canvas.focus({preventScroll:true})})
@@ -186,7 +87,7 @@ $('menu').onclick=()=>{
 }
 setTimeout(()=>$('hint').hidden=true,5500)
 $('leave').onclick=()=>village()
-loadTrail();frame(0)
+loadTrail()
 async function fetchSamples(){
  for(let [t,key] of [['코스모스','COSMOS'],['어린 왕자','어린 왕자']]){
   const b=books.find(o=>o.demo&&o.t===t&&!o.summary)
@@ -207,14 +108,14 @@ function toast(t){clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()
 function show(title,html=''){stop();$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close()
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
-$('info').onclick=()=>show('책마을 산책법','<p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물을 누르면 방에 들어가요.</p><p>책 추가에서 제목이나 ISBN으로 검색하고 작품을 선택하세요. 소개·주제어와 제목이 건물 종류를, 표지 색이 지붕 계열을, 독서 진도가 건물 높이를 정해요. 서재에서 수정 버튼을 누르면 근거와 출처를 볼 수 있어요.</p><p>오른쪽 아래 버튼으로 문장을 남기거나 글을 끌어 놓으세요. 방에서 문장을 넘기면 가구와 빛이 바뀌고, 벽의 글을 누르면 전문이 열려요. 기록은 현재 브라우저에 저장돼요.</p><p>마을 The Wild Between · 실내 Cozy Room · 건축 KayKit · 식물 Quaternius</p>')
+$('info').onclick=()=>show('책마을 산책법','<p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물을 누르면 저장한 문장 속 풍경으로 이동해요. 길을 누르거나 WASD로 걷고 Shift로 달려 보세요.</p><p>책 추가에서 제목이나 ISBN으로 검색하고 작품을 선택하세요. 소개·주제어와 제목이 건물 종류를, 표지 색이 지붕 계열을, 독서 진도가 건물 높이를 정해요. 서재에서 수정 버튼을 누르면 근거와 출처를 볼 수 있어요.</p><p>오른쪽 아래 버튼으로 문장을 남기거나 글을 끌어 놓으세요. 문장을 넘기면 지형과 날씨가 바뀌고 문장을 누르면 전문이 열려요. 나가기 또는 Esc로 마을에 돌아와요. 기록은 현재 브라우저에 저장돼요.</p><p>마을 The Wild Between · 지형 Three.js Terrain · 건축 KayKit · 식물 Quaternius</p>')
 $('shelf').onclick=()=>{show('내 서재');for(let b of books){let line=document.createElement('div');line.className='line';$('body').append(line);let e=row(b.t+' · '+b.a+' ('+b.g+')'+(b.demo?' · 예시':''),()=>enter(b),line);e.style.borderLeft='7px solid '+b.c;row(b.p+'% 수정',()=>edit(b),line).style.width='96px'}row('＋ 책 추가',()=>edit())}
 $('notes').onclick=()=>{show('문장함');row('＋ 문장 저장',()=>feed());for(let b of books)b.q.forEach((q,i)=>row(q+'  — '+b.t,()=>detail(b,i)))}
 function detail(b,i){show(b.t,'<p id=full></p>');$('full').textContent=b.q[i];row('문장 풍경 보기',()=>enter(b,i));row('문장 삭제',()=>{show('문장을 삭제할까요?');row('삭제하기',()=>{b.q.splice(i,1);enter(b)})})}
 function feed(t='',b=inside){if(!books.length)return edit()
-show('문장으로 방 바꾸기','<select id=which></select><textarea id=line rows=5 placeholder="기억하고 싶은 문장을 남겨 주세요"></textarea><button class=primary id=save>풍경 만들기</button>')
+show('문장 속으로 떠나기','<select id=which></select><textarea id=line rows=5 placeholder="기억하고 싶은 문장을 남겨 주세요"></textarea><button class=primary id=save>풍경 만들기</button>')
 books.forEach((o,i)=>$('which').add(new Option(o.t,i,false,b===o)));$('line').value=t
-$('save').onclick=()=>{let q=$('line').value.trim();if(!q)return $('line').focus();let book=books[$('which').value];book.q.unshift(q);enter(book);$('buddy').animate([{transform:'translateY(-20px) scale(1.2)'},{transform:'none'}],{duration:550});toast('문장을 방에 담았어요')}}
+$('save').onclick=()=>{let q=$('line').value.trim();if(!q)return $('line').focus();let book=books[$('which').value];book.q.unshift(q);enter(book);$('buddy').animate([{transform:'translateY(-20px) scale(1.2)'},{transform:'none'}],{duration:550});toast('문장을 저장했어요')}}
 $('buddy').onclick=()=>feed()
 window.ondragover=e=>{if(!$('modal').open){e.preventDefault();$('buddy').style.scale='1.12'}}
 window.ondragleave=()=> $('buddy').style.scale=''
