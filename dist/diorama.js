@@ -202,7 +202,7 @@ function boat(col){const g=new THREE.Group(),sh=new THREE.Shape();sh.moveTo(-2.2
 window.dressBuilding=async function(g,book,c,main,s,scene,key){
  const L=c.level,r=seeded(book.t+'#diorama'),col=book.c||'#e08a52',jobs=[],quests=book.quests||{}
  const ST=STYLE[key]||STYLE.farmhouse,E=window.emblemOf?window.emblemOf(book):{model:'vintage_oil_lamp',label:'등불'}
- const B=2.2,hx=s.x/2,hz=s.z/2
+ const B=2.2,hx=s.x/2,hz=s.z/2,LM=!!main?.userData.concept
  // footprint of the concept scene (ignore particles and orbiting things)
  const bb=new THREE.Box3();scene.updateMatrixWorld(true)
  scene.traverse(o=>{if(!o.isMesh)return;let p=o,fly=false;while(p&&p!==scene){const a=p.userData.anim;if(a&&(a.orbit||a.bob))fly=true;p=p.parent}if(fly)return;const b=new THREE.Box3().setFromObject(o);bb.union(b)})
@@ -211,6 +211,7 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  const TH=themesOf(book),sea=TH.includes('sea')
  let ground=ST.ground
  if(GENERIC.has(ground)){if(sea)ground='sea';else if(TH.includes('forest'))ground='forest';else if(TH.includes('flower'))ground='garden';else if(TH.includes('desert'))ground='dirt'}
+ if(LM&&ground==='sea')ground='cobble'
  const seaStrip=ground==='sea'?11:0
  const front=sz1+1.2,x0=sx0-2-seaStrip,x1=sx1+2,z0=sz0-2,z1=front+6.5
  let Wd=x1-x0,Dd=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,rad=Math.min(Wd,Dd)*.18
@@ -223,7 +224,7 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  const lip=slab(Wd+1.1,Dd+1.1,.42,Math.min(rad+.55,(Math.min(Wd,Dd)+1.1)/2-.01),zcol,B-.5);lip.userData.plinth=false;lip.position.set(cx,0,cz);lip.material=new THREE.MeshStandardMaterial({color:new THREE.Color('#f4f1ea').convertSRGBToLinear(),roughness:.4,emissive:new THREE.Color('#f4f1ea').convertSRGBToLinear(),emissiveIntensity:.18});g.add(lip)
  const fy=(front-(cz-Dd/2))
  SEA_W=seaStrip;const top=decal(Wd,Dd,rad,B+.17,(x,px,cw,ch)=>paintGround(ground,x,px,cw,ch,fy*px,col),ST.round?28:36);top.position.set(cx,top.position.y,cz);g.add(top)
- if(L===0)jobs.push(put(scene,'medieval/building_scaffolding',0,-1,{w:s.x*1.15,h:s.y*1.05}))
+ if(L===0&&!LM)jobs.push(put(scene,'medieval/building_scaffolding',0,-1,{w:s.x*1.15,h:s.y*1.05}))
  const glowMats=[]
  // what the book is about adds its own scenery
  const edgeL=cx-Wd/2,edgeR=cx+Wd/2,edgeB=cz-Dd/2
@@ -244,8 +245,10 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  // the book's object, big, on its own pedestal at the front-right
  const eh=Math.max(4.5,Math.min(s.y*.62,9))*[.75,.82,.88,.93,.97,1][L]
  const pedC=ST.sign==='stone'?'#d6d0c4':ST.sign==='neon'?'#4a5060':lighten(col,.35)
- const ped=mesh(new THREE.CylinderGeometry(2.1,2.4,1,24),toon(pedC));ped.position.set(right-1.6,B+.5,zf);g.add(ped)
- let em=await put(g,'ph/'+E.model,right-1.6,zf,{h:eh,ry:-.5+(r()-.5)*.3,y:B+1})
+ // a hand-modelled landmark already carries the book's object, so it gets no separate emblem pedestal
+ let em=null
+ if(!LM){const ped=mesh(new THREE.CylinderGeometry(2.1,2.4,1,24),toon(pedC));ped.position.set(right-1.6,B+.5,zf);g.add(ped)
+ em=await put(g,'ph/'+E.model,right-1.6,zf,{h:eh,ry:-.5+(r()-.5)*.3,y:B+1})}
  if(em){const es=em.userData.size,cap=5.2;if(Math.max(es.x,es.z)>cap)em.scale.multiplyScalar(cap/Math.max(es.x,es.z))
   window.lightEmblem?.(em);if(L>=5)em.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color(0xffb84a);m.material.emissiveIntensity=.18}})}
  // one object per saved sentence, on small pedestals in the concept's material
@@ -277,7 +280,7 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
   g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),boxes=[]
   // solid things only: particles, sprites and wide ground decals would otherwise cover the whole plot
   scene.children.forEach(ch=>{if(!ch.visible)return;const b=new THREE.Box3();ch.updateMatrixWorld(true);ch.traverse(o=>{if(o.isMesh&&!o.isPoints&&!o.isSprite&&o.visible)b.union(new THREE.Box3().setFromObject(o))})
-   if(b.isEmpty())return;b.applyMatrix4(inv);const sz=b.getSize(new THREE.Vector3());if(sz.x*sz.z>110||sz.y<.25)return;b.expandByScalar(.9);boxes.push(b)})
+   if(b.isEmpty())return;b.applyMatrix4(inv);const sz=b.getSize(new THREE.Vector3());if((sz.x*sz.z>110&&ch!==main)||sz.y<.25)return;b.expandByScalar(.9);boxes.push(b)})
   const sigSpot=window.bookSignature?new THREE.Vector2(-(hx+5.2),-Math.min(hz*.4,3)):null
   const lo=edgeL+(seaStrip?seaStrip+1:0)+1.6,hi=edgeR-1.6,zb=edgeB+1.6,zfr=front-.8,slots=[]
   for(let x=lo;x<=hi;x+=2.3){slots.push([x,zb]);slots.push([x,zb+2.4])}
@@ -288,11 +291,11 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
   // props are modelled in true metres; the village is drawn at about 1.8x (the avatar is 4.6 m)
   const K=1.8,plan=[['tall',[0,0,1,2,2,3][L],3.4],['mid',[0,1,1,2,3,3][L],3],['light',[0,1,2,2,3,4][L],2.2],['small',[1,2,4,5,6,8][L],1.9]]
   // a book with a three.js showcase model gets it as the plot's centrepiece from the first level
-  if(SET?.hero){const p=take(4.2);if(p)jobs.push(Promise.resolve(BP.make(SET.hero)).then(o=>{if(!o)return;o.position.set(p[0],B,p[1]);o.rotation.y=Math.atan2(-p[0],8-p[1]);g.add(o)}).catch(()=>null))}
+  if(SET?.hero&&!LM){const p=take(4.2);if(p)jobs.push(Promise.resolve(BP.make(SET.hero)).then(o=>{if(!o)return;o.position.set(p[0],B,p[1]);o.rotation.y=Math.atan2(-p[0],8-p[1]);g.add(o)}).catch(()=>null))}
   if(SET)for(const [kind,n,gap] of plan)for(let i=0;i<n;i++){const p=take(gap),list=SET[kind]||SET.small;if(!p)break;const spec=list[(i+Math.floor(r()*list.length))%list.length]
    jobs.push(Promise.resolve(BP.make(spec)).then(o=>{if(!o)return;o.scale.multiplyScalar(spec.model?1:K);o.position.set(p[0],B,p[1]);o.rotation.y=r()*Math.PI*2;o.userData.anim=(dt,t)=>BP.animate(o,t);g.add(o)}).catch(e=>console.warn('prop',e)))}}
  // the book's own signature piece, chosen from what it is about; clear the concept props from its spot first
- if(window.bookSignature){const o={B,cx,cz,top:s.y,sideX:-(hx+5.2),backZ:-Math.min(hz*.4,3),seaX:seaStrip?edgeL+seaStrip*.42:null}
+ if(window.bookSignature&&!LM){const o={B,cx,cz,top:s.y,sideX:-(hx+5.2),backZ:-Math.min(hz*.4,3),seaX:seaStrip?edgeL+seaStrip*.42:null}
   const id=window.signatureOf(book),spot=new THREE.Vector3(o.sideX,0,o.backZ),local=['dna','egg','rose','books'].includes(id)
   if(local){scene.updateMatrixWorld(true);[...scene.children].forEach(ch=>{if(ch===main)return;const b=new THREE.Box3().setFromObject(ch);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3());if(Math.hypot(c.x-spot.x,c.z-spot.z)<4.2)scene.remove(ch)})}
   // the book's piece is the hero of the plot: drawn larger than the house beside it

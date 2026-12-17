@@ -255,15 +255,19 @@ window.composeBuilding=async function(book){
  const g=new THREE.Group()
  // only the house itself: the book's meaning is carried by its emblem, not by scattered props
  // the recipe builds the concept's whole scene (house + scenery); the diorama sets it on a concept base
- const scratch=new THREE.Group(),main=await (RECIPES[key]||RECIPES.farmhouse)(scratch,c)
+ // a book with a hand-modelled landmark (landmarks.js, from its concept art) gets that instead of a kit house
+ const scratch=new THREE.Group(),lm=window.bookLandmark?.(window.signatureOf?window.signatureOf(book):null)
+ let main
+ if(lm){scratch.add(lm);main=lm}
+ else{main=await (RECIPES[key]||RECIPES.farmhouse)(scratch,c)
  // every house has the same modest height (avatar is 4.6 m); a level makes the diorama around it richer, not the house taller
- if(main){const cap=5.4,h=main.userData.size.y;if(h>cap){const k=cap/h;main.scale.multiplyScalar(k);main.userData.size.multiplyScalar(k)}}
+ if(main){const cap=5.4,h=main.userData.size.y;if(h>cap){const k=cap/h;main.scale.multiplyScalar(k);main.userData.size.multiplyScalar(k)}}}
  const s=main?main.userData.size:new THREE.Vector3(10,10,10)
  let dress=null
  if(window.dressBuilding)dress=await window.dressBuilding(g,book,c,main,s,scratch,key).catch(e=>{console.warn('dress',e);return null})
  if(!scratch.parent)g.add(scratch)
  villageGroups.add(g)
- return {group:g,hx:dress?dress.side:s.x/2,hz:dress?dress.front-2:s.z/2,height:s.y,name:dress?.emblem?dress.emblem+'의 집':NAMES[key]||'책의 집',level,main}
+ return {group:g,hx:dress?dress.side:s.x/2,hz:dress?dress.front-2:s.z/2,height:s.y,name:lm?.userData.name||(dress?.emblem?dress.emblem+'의 집':NAMES[key]||'책의 집'),level,main}
 }
 window.conceptName=k=>NAMES[k]||'책의 집'
 window.__dream={put,template,drift,sparkle,seeded,ring,animate,spriteTex,env:()=>roomEnv()}
