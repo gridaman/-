@@ -421,21 +421,23 @@ window.enterRoom=async function(book,opts={}){
  const tint=cover.clone().lerp(new THREE.Color(0xffffff),.55).getHex()
  // The archive: Poly Haven (CC0) furniture in real metres, scaled to the 4.6 m avatar
  const S=3,hits=[]
+ // a book with a hand-modelled interior (landmarks.js) gets its own walls and furniture; the reading tools stay
+ const IN=window.bookInterior?.(window.signatureOf?.(book)),light=IN?IN.light:spec.light
  // walls and floor first; the furniture fills in as it arrives (it is usually prefetched already)
- const later=[put(g,'ph/painted_wooden_shelves',-9.2,5.4,{s:S,ry:Math.PI/2}),
+ const later=IN?[]:[put(g,'ph/painted_wooden_shelves',-9.2,5.4,{s:S,ry:Math.PI/2}),
   put(g,'ph/Shelf_01',9.3,5.6,{s:S,ry:-Math.PI/2}),
   put(g,'ph/ArmChair_01',5.2,2.2,{s:S,ry:-.55}),
 ].map(p=>p.catch(()=>null))
  // the rest of the room is the book's own: a model of its signature on a low plinth, and its props in the corners
  const BP=window.bookProps,sig=window.signatureOf?.(book)
- if(window.bookSignature){const sg=new THREE.Group();sg.position.set(0,0,-4.2);g.add(sg)
+ if(window.bookSignature&&!IN){const sg=new THREE.Group();sg.position.set(0,0,-4.2);g.add(sg)
   const pl=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.05,.5,48),new THREE.MeshStandardMaterial({color:new THREE.Color(book.c||'#c88').lerp(new THREE.Color(0x1d1f26),.55),roughness:.35,metalness:.2}));pl.position.y=.25;pl.castShadow=pl.receiveShadow=true;sg.add(pl)
   const mini=new THREE.Group();mini.position.y=.5;mini.scale.setScalar(.42);sg.add(mini);window.bookSignature(mini,book,{B:0,cx:0,cz:0,top:3,sideX:0,backZ:0,seaX:0});if(sig==='cosmos'&&window.buildObservatory){const ob=window.buildObservatory(mini,{grow:.8});ob.position.set(0,0,0)}
   const spot=new THREE.SpotLight(0xfff2dc,1.4,14,.5,.6,1.5);spot.position.set(0,8,1);spot.target=sg;sg.add(spot)}
- if(BP){const set=BP.set(sig),spots=[['tall',-8.4,-5.4],[set.hero?'hero':'mid',8.2,-5.2],['small',2.4,3.6],['light',7.8,3.9],['small',-1.8,-2],['mid',-8.3,3.6]]
+ if(BP&&!IN){const set=BP.set(sig),spots=[['tall',-8.4,-5.4],[set.hero?'hero':'mid',8.2,-5.2],['small',2.4,3.6],['light',7.8,3.9],['small',-1.8,-2],['mid',-8.3,3.6]]
   spots.forEach(([kind,x,z],i)=>{const list=kind==='hero'?[set.hero]:set[kind]||set.small,spec=list[i%list.length]
    later.push(Promise.resolve(BP.make(spec)).then(o=>{if(!o)return;if(!spec.model)o.scale.multiplyScalar(1.8);o.position.set(x,0,z);o.rotation.y=(i*1.7)%6.28;o.userData.anim=(dt,t)=>BP.animate(o,t);g.add(o)}).catch(()=>null))})}
- await shell(g,spec.shell,tint)
+ if(IN)g.add(IN.group);else await shell(g,spec.shell,tint)
  // writing desk with the reading journal
  const desk=new THREE.Group();desk.position.set(-4.6,0,1.2);g.add(desk)
  const table=await put(desk,'ph/painted_wooden_table',0,0,{s:S})
@@ -471,11 +473,11 @@ window.enterRoom=async function(book,opts={}){
   const fb=new THREE.Box3().setFromObject(fr||f).applyMatrix4(inv),fs=fb.getSize(new THREE.Vector3())
   const hit=new THREE.Mesh(new THREE.PlaneGeometry(fs.x,fs.y),new THREE.MeshBasicMaterial({visible:false}))
   hit.position.copy(fb.getCenter(new THREE.Vector3()));hit.position.z=fb.max.z+.3;hit.userData.frame=empty?-1:i;f.add(hit);frames.push(hit)
-  if(!empty){const glow=new THREE.PointLight(spec.light,.5,7,2);glow.position.set(0,3,1.8);f.add(glow)}
+  if(!empty){const glow=new THREE.PointLight(light,.5,7,2);glow.position.set(0,3,1.8);f.add(glow)}
  }
  // the book's emblem, the same object that stands beside its house in the village
  const E=window.emblemOf?.(book)
- if(E){const ped=new THREE.Group();ped.position.set(5.6,0,-3.8);g.add(ped)
+ if(E&&!IN){const ped=new THREE.Group();ped.position.set(5.6,0,-3.8);g.add(ped)
   const stone=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.4,1.3,40),new THREE.MeshStandardMaterial({color:cover.clone().lerp(new THREE.Color(0xf4efe6),.55),roughness:.6}));stone.position.y=.65;stone.castShadow=stone.receiveShadow=true;ped.add(stone)
   const em=await put(ped,'ph/'+E.model,0,0,{h:1.6,y:1.3,ry:-.5});if(em){const sz=em.userData.size,wide=Math.max(sz.x,sz.z);if(wide>2.2)em.scale.multiplyScalar(2.2/wide)};if(em)window.lightEmblem?.(em)
   const spot=new THREE.PointLight(0xfff0d8,.9,8,2);spot.position.set(0,5,1.5);ped.add(spot)
@@ -504,11 +506,11 @@ window.enterRoom=async function(book,opts={}){
  const qhit=new THREE.Mesh(new THREE.BoxGeometry(bs.x,bs.y,1.6),new THREE.MeshBasicMaterial({visible:false}));qhit.position.y=bs.y/2;qhit.userData.frame=-3;qb.add(qhit);hits.push(qhit)
  window.refreshRoomBoard=b=>{if(roomState?.book===b)boardTexture(b,board.material.map)}
  frames.push(...hits)
- const lamp=new THREE.PointLight(spec.light,1.2,26,1.6);lamp.position.set(0,6,1);g.add(lamp)
- const lamp2=new THREE.PointLight(spec.light,.6,20,2);lamp2.position.set(-6,3,-3);g.add(lamp2)
+ const lamp=new THREE.PointLight(light,1.2,26,1.6);lamp.position.set(0,6,1);g.add(lamp)
+ const lamp2=new THREE.PointLight(light,.6,20,2);lamp2.position.set(-6,3,-3);g.add(lamp2)
  const env=await Promise.race([roomEnv(),new Promise(r=>setTimeout(()=>r(null),1200))])
  roomState={book,frames,group:g}
- const bg=new THREE.Color(spec.bg)
+ const bg=new THREE.Color(IN?IN.bg:spec.bg)
  const stars=null
  W.arrive({indoor:true,noMountains:true,night:true,weather:0,
   height:()=>0,
