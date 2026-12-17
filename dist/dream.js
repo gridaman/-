@@ -622,7 +622,10 @@ window.buildWorld=function(R,seedText,heights){
  const snowCol=new THREE.Color('#f2f7ff'),sand=new THREE.Color('#e4d2a2')
  const H=(x,z,i)=>{
   const r=Math.hypot(x,z),n=heights?heights[i]/90:W.noise(x*.03,z*.03)
-  let h=n*amp
+  // rugged worlds stay walkable where you arrive: the relief eases to a gentle swell along the path from the spawn
+  // point (0, 22) to the still-life (0, -14), and rises to full height from about 28 m away from it
+  const seg=Math.hypot(x,z-THREE.MathUtils.clamp(z,-14,22)),near=THREE.MathUtils.smoothstep(seg,22,70)
+  let h=n*THREE.MathUtils.lerp(Math.min(amp,5),amp,near)
   h+=desert*Math.sin(x*.07+Math.sin(z*.025)*2.4)*3.4
   h+=mountain*Math.max(0,r-42)*.42+Math.max(0,r-110)*.3
   h*=1-city*.75
