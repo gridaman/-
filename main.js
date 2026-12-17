@@ -61,33 +61,6 @@ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
 let obj=new T.Points(geo,new T.PointsMaterial({color:rain?'#9edaff':snow?'#ffffff':night?'#fff391':'#ffbfce',size:rain?.045:.075,transparent:true,opacity:.85}))
 scene.add(obj);anim.push((t,dt)=>{let a=geo.attributes.position;for(let j=0;j<n;j++){a.setY(j,(a.getY(j)+14-dt*(rain?8:night?.12:.69))%14);a.setX(j,a.getX(j)+Math.sin(t+j)*dt*.35)}a.needsUpdate=true;obj.position.z=focus.z})
 }
-function railway(){
-sky();clouds();particles(false)
-begin()
-for(let i=-12;i<=12;i++){
-let x=i*2.6;box(x,3.9,-10,2.61,.48,1.8,'#ac6455');box(x,4.2,-10,2.61,.2,1.95,'#ffcc81')
-if(i%2){soft(x,2,-10,.69,4,1.5,cream);soft(x,3.45,-10,1.2,.52,1.7,wood)}
-box(x,4.52,-9.1,.064,.56,.064,wood);box(x,4.68,-9.1,2.62,.06,.06,wood)
-}
-for(let j=0;j<35;j++){let a=j*2.4;ball(Math.sin(a)*30,0,Math.cos(a)*30,11,5+random()*14,12,j%2?'#69af98':'#76c48d')}
-end()
-let train=begin(0,4.65,-10)
-for(let j=-1;j<=1;j++){
-let x=j*5.25
-soft(x,.9,0,5.12,2,1.69,'#ff899a');soft(x,1.18,0,5.14,1.17,1.73,cream);soft(x,1.91,0,5.11,.38,1.8,'#ed687e')
-for(let k=-2;k<=2;k++){let d=x+k*.93
-soft(d,1.24,0,.78,.78,1.77,'#375579');soft(d,1.31,0,.64,.52,1.79,'#85c5dc');if(k%2)disc(d,-.1,0,.54,1.6,.54,dark,pi/2)}
-for(let s of [-1,1]){soft(x+s*2.54,1.25,0,.12,.81,1.35,glass);ball(x+s*2.57,.54,.51,.17,.28,.28,gold)}
-}
-end();train.name='pinkRail';mix.clipAction(new T.AnimationClip('rail',19,[new T.NumberKeyframeTrack('pinkRail.position[x]',[0,19],[-25,25])])).play()
-for(let s of [-1,1]){
-let o=begin(s*7.6,8,-15)
-ball(0,0,0,3.2,3.6,3.2,cream)
-for(let k=0;k<8;k++)ball(Math.sin(k*pi/4)*.7,0,Math.cos(k*pi/4)*.7,2.1,3.71,2.1,k%2?'#fa7168':'#ffcc63')
-soft(0,-2.4,0,1,.81,1,wood);for(let x of [-.4,.4])disc(x,-1.9,0,.05,1,.05,dark)
-end();float(o,.54,.7,.17)
-}
-}
 function read(q){
 let has=re=>re.test(q),hash=Array.from(q).reduce((s,c)=>(s*31+c.codePointAt(0))>>>0,71)
 return {hash,night:has(/밤|어둠|어두|우주|별[을빛이들은과로에]?|달빛|달이|초승달|보름달|새벽|그리움|night|moon|star/i),sea:has(/바다|파도|호수|강물|물결|배를|해변|눈물|고래|ocean|sea|water/i),heart:has(/사랑|마음|소중|중요|그립|그리|보고 싶|연인|행복|따뜻|좋아|love/i),plant:has(/꽃|장미|봄|잎|나무|정원|씨앗|숲|피어|자라|희망|forest|flower/i),trip:has(/길|여행|낯선|기차|모험|떠나|걸어|걷|도시|꿈|자유|날아|journey|dream/i),rain:has(/빗|비가|비를|슬프|슬픔|울었|소나기|rain/i),snow:has(/눈이 내|눈송|겨울|눈꽃|첫눈|눈밭|snow/i),sun:has(/노을|하늘|태양|햇|아침|일몰|해가|sun/i),moon:has(/달[을빛이과은]|초승달|보름달|moon/i)}
@@ -157,78 +130,23 @@ return main
 }
 
 let seed=42,random=()=>((seed=seed*16807%2147483647)/2147483647)
-function tree(x,z,h){disc(x,h*.25,z,.24,h*.5,.24,wood);let c=['#69ba49','#389859','#93cb47','#ffacbb'][Math.floor(random()*4)]
-for(let j=0;j<4;j++)ball(x+Math.sin(j*2.1)*.42,h*(j===0?.82:.62),z+Math.cos(j*2.1)*.36,h*.57,h*.63,h*.57,c)}
-function land(z){
-begin(0,0,z);box(0,-.23,0,84,.44,18,'#9bd767')
-for(let x of [-10,0,10])box(x,0,0,x?1.6:3.4,.035,18,'#f4d69a')
-box(0,.01,0,21,.04,2.35,'#f4d69a');disc(0,.025,0,5,.035,5,'#f4d69a')
-box(13,0,0,3.5,.052,18,'#55d5e7')
-for(let j=0;j<50;j++)soft(11.6+random()*2.8,.03,random()*18-9,random()*.5+.1,.02,.05,'#a2f5ef')
-for(let j=-5;j<=5;j++)soft(13+j*.37,.15,0,.36,.25,2,wood)
-for(let i=0;i<90;i++){let x=random()*38-19,t=random()*18-9;if(Math.abs(x)>14.9||x< -11||Math.abs(t)>7.7&&Math.abs(x)>7.5&&Math.abs(x)<9)tree(x,t,2+random()*2)}
-end();begin(0,0,z)
-for(let i=0;i<380;i++){let x=random()*22-11,t=random()*18-9;if(Math.abs(x)<1.8||Math.abs(t)<1.3||Math.abs(x)>9)continue
-if(i%4===0){ball(x,.14,t,.35,.34,.35,green);for(let j=0;j<3;j++)ball(x+Math.sin(j*2)*.13,.3,t+Math.cos(j*2)*.13,.15,.14,.15,[cream,gold,'#ff8073'][i%3])}
-else box(x,.03,t,.14,.04,.06,'#c3e775')}
-for(let i=0;i<64;i++){let x=random()*3-1.5,t=random()*18-9;soft(x,.036,t,.13+random()*.32,.015,.13,'#ffe6b9')}
-for(let x of [-8,8,-2.3,2.3])for(let s of [-1,1]){
-let t=s*1.65;disc(x,.85,t,.1,1.7,.1,dark);disc(x,.22,t,.24,.44,.24,dark);soft(x,1.8,t,.42,.54,.42,'#ffdb7a');soft(x,2.12,t,.58,.14,.58,dark);ball(x,2.24,t,.2,.22,.2,gold)
-for(let j=0;j<6;j++)ball(x+(x>0?-1:1)*.24,.33,t+s*(j*.8+1),.9,.84,.92,j%2?green:'#83c343')
-}
-for(let x of [-5.5,5.5])for(let s of [-1,1]){
-for(let j=0;j<5;j++)soft(x,.05,s*(1.35+j*.38),1.1,.09,.33,cream)
-for(let k of [-1,1]){for(let j=0;j<5;j++)soft(x+k*(1.08+j*.39),.38,s*1.93,.2,.76,.18,cream);box(x+k*1.87,.4,s*1.93,1.88,.15,.12,cream)}}
-end()}
 let houses=[],lands=0,inside=null,target,keys={},zoom=1,ray=new T.Raycaster,focus=new T.Vector3,items=[]
-function house(b,x,z){
-let h=begin(x,0,z),c=b.c,y=1.3+b.p*.015,science=b.g==='과학',cafe=b.g==='에세이',poem=b.g==='시'
-h.rotation.y=-Math.sign(x)*.23
-soft(0,.19,0,4.5,.38,3.46,'#c7a480');soft(0,y/2+.22,0,4,y,3,cream)
-soft(0,.45,0,4.07,.35,3.08,c)
-for(let s of [-1,1]){
-soft(s*1.25,1.25,1.51,.95,1.19,.14,wood);soft(s*1.25,1.25,1.6,.8,.96,.12,glass)
-box(s*1.25,1.25,1.68,.06,.96,.05,cream);box(s*1.25,1.25,1.68,.84,.07,.05,cream)
-soft(s*1.25,.72,1.73,1,.25,.34,wood)
-for(let j=-1;j<=1;j++){ball(s*1.25+j*.26,.91,1.74,.32,.32,.3,green);ball(s*1.25+j*.26,1,1.84,.17,.17,.17,j?gold:'#ff827a')}
-for(let j of [-.65,.65]){soft(s*2,1.27,j,.12,1,.84,wood);box(s*2.07,1.27,j,.06,.84,.67,glass);box(s*2.12,1.27,j,.04,.06,.68,cream)}
-}
-soft(0,.99,1.56,.93,1.73,.2,wood);soft(0,1.02,1.68,.73,1.52,.1,c);disc(0,1.39,1.75,.44,.08,.44,glass,Math.PI/2);ball(.23,.85,1.79,.13,.13,.13,gold);soft(0,.14,1.97,1.22,.27,.52,'#efd3ac')
-y+=.23
-if(b.p>=35){
-soft(0,y,0,4.45,.26,3.52,c)
-if(science){disc(0,y+.21,0,3.15,.35,3.15,cream);ball(0,y+.39,0,3,2.79,3,c);disc(0,y+.53,0,3.1,.14,3.1,'#394f86');disc(.54,y+1.55,.48,.52,1.7,.52,gold,.84,0,-.55);ball(0,y+1.84,0,.32,.34,.32,gold)}
-else if(cafe){soft(0,y+.24,0,4.14,.35,3.19,cream);soft(0,y+.46,0,4.25,.14,3.28,c)
-disc(0,y+1,0,1,.88,1,cream);disc(0,y+1.45,0,.83,.04,.83,wood);ball(.51,y+1,0,.56,.56,.25,cream)
-}else{
-for(let s of [-1,1])for(let j=0;j<8;j++){let a=(j+.5)*.28;soft(s*a,y+1.41-a*.62,0,.42,.24,3.65,c,0,0,-s*.55)}
-for(let j=0;j<12;j++)box(0,y+j*.1,0,4-j*.33,.12,3,cream)
-disc(0,y+.54,1.55,.81,.15,.81,c,Math.PI/2);disc(0,y+.54,1.65,.58,.08,.58,glass,Math.PI/2)
-soft(1.35,y+1,-.74,.56,1.4,.58,wood);soft(1.35,y+1.7,-.74,.72,.22,.75,c)
-if(poem){disc(-1.46,y+.38,.93,1.27,1.33,1.27,cream);shape(new T.ConeGeometry(.95,1.87,16).toNonIndexed(),-1.46,y+1.94,.93,1,1,1,c);ball(-1.46,y+2.92,.93,.26,.3,.26,gold)}
-}
-if(b.p>=50)for(let j=-4;j<=4;j++){let col=j%2?cream:c;soft(j*.45,y-.27,1.77,.46,.18,.99,col,.4);ball(j*.45,y-.48,2.21,.47,.39,.24,col)}
-}
-if(b.p<100){for(let i=0;i<3;i++)box(2.23,1.41,i-1,.09,2.8,.09,wood);for(let j=1;j<4;j++)box(2.23,.78*j,0,.48,.1,2.65,wood)}
-else{disc(-1.56,y+1.5,-.48,.06,1.8,.06,wood);soft(-1.14,y+2.17,-.48,.84,.47,.08,gold)}
-end();if(b.q.length){let count=scene.children.length;motif(b.q[0],0,y+2.7,0,.74);for(let child of scene.children.slice(count))h.add(child)}
-label(b,h,b.t,x,.84,z+1.58,()=>enter(b));houses.push({b,h})
-}
-function label(b,h,title,x,y,z,fn){let el=document.createElement('button');el.textContent=title.length>14?title.slice(0,13)+'…':title;if(!b&&h){el.style.maxWidth="17vw";el.style.overflow="hidden";el.style.padding="6px"}if(b)el.insertAdjacentHTML('beforeend','<small><i style="--p:'+b.p+'%"></i>'+b.p+'%</small>');el.onclick=fn;$('labels').append(el);items.push({el,pos:new T.Vector3(x,y,z),h,fn})}
 function clear(){stop();anim=[];mix.stopAllAction();mix.uncacheRoot(scene);$('story').hidden=true;keys={};for(let o of [...scene.children])if(o!==player&&!o.isLight){o.traverse(m=>{m.geometry?.dispose();if(m.material&&m.material!==mat)m.material.dispose()});scene.remove(o)}items=[];houses=[];$('labels').replaceChildren();target=null}
 function refresh(){
 localStorage.grove=JSON.stringify(books);$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote))
 }
-function village(){
+function village(jump=null,reset=false){
 clear();$('leave').hidden=true;inside=null;seed=42;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
 let list=[...books].sort((a,b)=>a.g.localeCompare(b.g)||a.a.localeCompare(b.a))
 let ordered=[];while(list.length){let b=list.shift();ordered.push(b);let j=list.findIndex(o=>o.g===b.g);if(j<0)j=list.findIndex(o=>o.a===b.a);if(j>=0)ordered.push(...list.splice(j,1))}
-lands=Math.max(1,Math.ceil(books.length/4));for(let j=-1;j<=lands;j++)land(-18*j)
-ordered.forEach((b,i)=>house(b,i%2?5.5:-5.5,(i%4<2?-4.65:4.65)-18*Math.floor(i/4)))
-railway();player.position.set(0,.05,0);player.rotation.y=0;focus.set(0,1.53,0);setView(0);resize()
+canvas.hidden=true;trail.pause(false);trail.load(ordered)
+if(reset||jump)trail.home(ordered.indexOf(jump))
+$('angle').lastChild.textContent='산책'
 }
+window.openVolume=b=>enter(b)
+function loadTrail(){village(null,true)}
 function enter(b,i=0){
-$('modal').close();clear();$('hint').hidden=true;$('leave').hidden=false;inside=b;current=i;refresh();$('home').lastChild.textContent='나가기'
+$('modal').close();clear();trail.pause(true);canvas.hidden=false;$('hint').hidden=true;$('leave').hidden=false;inside=b;current=i;refresh();$('home').lastChild.textContent='나가기'
 let q=b.q[i]||'',v=read(q);seed=v.hash%2147483646+1
 sky(v.night||v.rain,v.sun);particles(v.night,v.rain,v.snow)
 if(!v.night)clouds();if(v.sea)water()
@@ -281,7 +199,7 @@ controls.target.copy(focus);cam.position.copy(focus).addScaledVector(v,d);contro
 for(let {h} of houses){let delta=h.position.clone().sub(focus);h.visible=pitch>.67||delta.dot(v)<Math.min(d-1.9,3.7)&&!(delta.dot(v)>0&&Math.abs(delta.x*Math.cos(yaw)-delta.z*Math.sin(yaw))<2.55)}
 }
 let last=0, taps={}
-function frame(time){
+function frame(time){if(!inside){requestAnimationFrame(frame);return}
 let dt=Math.min(.05,(time-last)/1000);last=time
 let down=k=>keys[k]||taps[k]>time?1:0
 let dx=Math.max(down('KeyD'),down('ArrowRight'))-Math.max(down('KeyA'),down('ArrowLeft')),dz=Math.max(down('KeyS'),down('ArrowDown'))-Math.max(down('KeyW'),down('ArrowUp')),p=player.position
@@ -309,16 +227,16 @@ canvas.onpointerup=e=>{drag.delete(e.pointerId);prevGap=0;if(moved)return
 ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
 let obj=ray.intersectObjects(items.map(i=>i.h).filter(h=>h?.visible))[0];if(obj)return items.find(i=>i.h===obj.object.parent||i.h===obj.object.parent.parent)?.fn()
 target=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3)}
-$('angle').onclick=()=>setView((mode+1)%3)
+$('angle').onclick=()=>{if(inside)setView((mode+1)%3);else $('angle').lastChild.textContent=trail.view()}
 $('plus').onclick=()=>dist=Math.max(3,dist*.82);$('minus').onclick=()=>dist=Math.min(30,dist*1.22)
 $('home').onclick=()=>village()
 const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
 function keyCode(e){return e.code&&e.code!=='Unidentified'?e.code:({'ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD',w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD'})[e.key.toLowerCase()]||e.key}
-function stop(){keys={};taps={};target=null}
+function stop(){trail.stop();keys={};taps={};target=null}
 window.addEventListener('keydown',e=>{
  if($('modal').open||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable]'))return
  let code=keyCode(e)
- if(movement.has(code)){
+ if(movement.has(code)){if(!inside)trail.key(code,true);
   e.preventDefault();target=null
   if(!keys[code])taps[code]=performance.now()+110
   keys[code]=1
@@ -326,29 +244,29 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(e.key==='Escape'&&inside)village()
- if(e.key==='Enter'&&!e.target.closest?.('button')){let nearest=houses.find(({h})=>h.position.distanceTo(player.position)<4);if(nearest)enter(nearest.b)}
+ if(!inside&&e.key==='Enter'&&!e.target.closest?.('button'))trail.near()
 },true)
-window.addEventListener('keyup',e=>delete keys[keyCode(e)],true)
+window.addEventListener('keyup',e=>{trail.key(keyCode(e),false);delete keys[keyCode(e)]},true)
 window.addEventListener('blur',stop)
 document.addEventListener('visibilitychange',stop)
-$('modal').addEventListener('close',()=>canvas.focus({preventScroll:true}))
+$('modal').addEventListener('close',()=>{if(inside)canvas.focus({preventScroll:true})})
 $('menu').onclick=()=>{
  show('책마을')
  for(let id of ['shelf','notes','info']){
  let el=row(id==='shelf'?'내 서재 · '+books.length+'권':id==='notes'?'문장함 · '+books.reduce((sum,b)=>sum+b.q.length,0)+'개':'조작 방법',() => $(id).click())
  el.prepend(createElement(icons[$(id).dataset.i]))
  }
- row('마을 처음 위치로',()=>{$('modal').close();village()})
+ row('마을 처음 위치로',()=>{$('modal').close();loadTrail()})
 }
 setTimeout(()=>$('hint').hidden=true,5500)
 $('leave').onclick=()=>village()
-village();frame(0)
+loadTrail();frame(0)
 let timer
 function toast(t){clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()=>$('tip').textContent='',3000)}
 function show(title,html=''){stop();$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close()
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
-$('info').onclick=()=>show('책마을 산책법','<p>화면을 드래그해 둘러보고 휠이나 두 손가락으로 확대하세요. 카메라 버튼으로 산책, 눈높이, 조감도를 바꿔 보세요. 길을 누르거나 방향키 또는 WASD로 모리를 움직여요. 집을 누르면 문장 전시실이 열려요. 집 안의 제목을 눌러 진도를 바꿔 보세요.</p><p>책을 읽을수록 벽이 자라고 35%에 지붕, 50%에 차양, 완독하면 깃발이 생겨요. 같은 장르를 우선으로, 같은 작가의 집도 가까이 배치해요.</p><p>다른 창에서 선택한 글을 오른쪽 아래 모리에게 끌어 놓으세요. 문장 속 단어에 따라 상징과 배경이 달라져요. 전시실에서 양옆 버튼으로 풍경을 넘겨 보세요.</p><p>처음 네 권과 문장은 예시입니다. 기록은 이 브라우저에만 저장돼요.</p>')
+$('info').onclick=()=>show('책마을 산책법','<p>화면을 드래그해 둘러보고 휠이나 두 손가락으로 확대하세요. 카메라 버튼으로 산책, 눈높이, 조감도를 바꿔 보세요. 길을 누르거나 방향키 또는 WASD로 모리를 움직여요. 집을 누르면 문장 전시실이 열려요. 집 안의 제목을 눌러 진도를 바꿔 보세요.</p><p>책을 읽을수록 벽이 자라고 35%에 지붕, 50%에 현관, 완독하면 굴뚝이 생겨요. 같은 장르를 우선으로, 같은 작가의 집도 가까이 배치해요.</p><p>다른 창에서 선택한 글을 오른쪽 아래 모리에게 끌어 놓으세요. 문장 속 단어에 따라 상징과 배경이 달라져요. 전시실에서 양옆 버튼으로 풍경을 넘겨 보세요.</p><p>마을 원작은 <a href="https://github.com/anandin/the-wild-between" target="_blank">The Wild Between</a> (MIT), 자연 모델은 Quaternius (CC0)입니다.</p><p>처음 네 권과 문장은 예시입니다. 기록은 이 브라우저에만 저장돼요.</p>')
 $('shelf').onclick=()=>{show('내 서재');for(let b of books){let line=document.createElement('div');line.className='line';$('body').append(line);let e=row(b.t+' · '+b.a+' ('+b.g+')'+(b.demo?' · 예시':''),()=>enter(b),line);e.style.borderLeft='7px solid '+b.c;row(b.p+'% 수정',()=>edit(b),line).style.width='96px'}row('＋ 책 추가',()=>edit())}
 $('notes').onclick=()=>{show('문장함');row('＋ 문장 저장',()=>feed());for(let b of books)b.q.forEach((q,i)=>row(q+'  — '+b.t,()=>detail(b,i)))}
 function detail(b,i){show(b.t,'<p id=full></p>');$('full').textContent=b.q[i];row('문장 풍경 보기',()=>enter(b,i));row('문장 삭제',()=>{show('문장을 삭제할까요?');row('삭제하기',()=>{b.q.splice(i,1);enter(b)})})}
@@ -374,7 +292,7 @@ let status=$('status'),results=$('results'),query=$('query'),paint=$('color'),ra
 if(b){$('title').value=b.t;$('author').value=b.a;$('genre').value=b.g;paint.value=b.c;range.value=b.p}
 $('remove').hidden=!b;$('remove').onclick=()=>{show('집과 문장을 모두 지울까요?');row('삭제하기',()=>{books.splice(books.indexOf(b),1);$('modal').close();village()})}
 range.oninput=()=>$('percent').textContent=range.value+'%';range.oninput()
-$('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]};Object.assign(o,{t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});if(!b)books.push(o);$('modal').close();village();let h=houses.find(x=>x.b===o).h;player.position.z=focus.z=Math.round(h.position.z/18)*18;toast('독서 기록을 저장했어요')}
+$('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]};Object.assign(o,{t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});if(!b)books.push(o);$('modal').close();village(o);toast('독서 기록을 저장했어요')}
 async function search(){
 let q=query.value.trim();if(!q)return query.focus();results.replaceChildren();status.textContent='책을 찾고 있어요…'
 let n=q.replace(/[ -]/g,''),isbn=/^(\d{13}|\d{9}[\dX])$/.test(n),list=[]
