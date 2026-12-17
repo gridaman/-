@@ -593,7 +593,7 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
  const kit=[],fires=[]
  const props=()=>{
  const add=(name,count,o,clear=14)=>{for(let i=0;i<count;i++){const p=place(rand,clear);if(p)kit.push([name,p[0],p[1],typeof o==='function'?o(i):o])}}
- if(city>.32){const n=Math.round(4+city*12),layout=['alley','avenue','plaza','skyline'][Math.floor(rand()*4)],broken=w('ruin')+F.anger+F.fear*.5
+ if(city>.32){const n=Math.round(4+city*12),layout=/골목|뒷길/.test(text)?'alley':/광장|분수/.test(text)?'plaza':/빌딩|고층|마천루/.test(text)?'skyline':/거리|대로|도로/.test(text)?'avenue':['alley','avenue','plaza','skyline'][Math.floor(rand()*4)],broken=w('ruin')+F.anger+F.fear*.5
   for(let i=0;i<n;i++){let x,z,ry,wd=11+rand()*3,sy=1+city*rand()*1.2
    if(layout==='plaza'){const a=Math.PI*.15+i/n*Math.PI*1.7;x=Math.sin(a)*34;z=-18+Math.cos(a)*30;ry=Math.atan2(-x,-(z+18))}
    else if(layout==='skyline'){x=(i%2?1:-1)*(16+Math.floor(i/6)*14+rand()*6);z=-30-Math.floor((i%6)/2)*18;ry=x>0?-Math.PI/2:Math.PI/2;sy=1.8+rand()*2.2}
@@ -603,7 +603,7 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
    if(ruined&&F.anger>.15)fires.push([x,z])}
   if(layout==='plaza')kit.push(['medieval/building_well_blue',0,-18,{w:6}],['city/bench',-6,-10,{w:3,ry:.6}],['city/bench',6,-10,{w:3,ry:-.6}])
   if(layout!=='plaza')for(let i=0;i<n/2;i++){kit.push(['city/streetlight',(i%2?1:-1)*(layout==='alley'?5:9),10-i*14,{h:6,ry:i%2?Math.PI:0,glow:night?0xffd08a:null,gi:.6}])}add('city/car_'+['taxi','sedan','hatchback'][Math.floor(rand()*3)],Math.round(city*4),()=>({w:4.6,ry:rand()*6}),10)}
- if(cosmos>.35){kit.push(['space/landingpad_large',0,-26,{w:12}],['space/lander_'+(rand()>.5?'A':'B'),0,-26,{w:6,y:2.2,anim:{bob:.7,amp:.5}}]);add('space/rock_A',Math.round(4+cosmos*10),()=>({w:2+rand()*7,y:8+rand()*30,anim:{spin:.1+rand()*.3,bob:.3+rand()*.4,amp:1.5,phase:rand()*6}}),8);add('space/rocks_A',Math.round(cosmos*8),()=>({w:3+rand()*3}))}
+ if(cosmos>.35){add('space/rock_A',Math.round(4+cosmos*10),()=>({w:2+rand()*7,y:8+rand()*30,anim:{spin:.1+rand()*.3,bob:.3+rand()*.4,amp:1.5,phase:rand()*6}}),8);add('space/rocks_A',Math.round(cosmos*8),()=>({w:3+rand()*3}))}
  if(sky>.35||Wt.cloud>.45){add('medieval/cloud_'+(rand()>.5?'big':'small'),Math.round(6+sky*14+Wt.cloud*10),()=>({w:10+rand()*14,y:island>.3?-8-rand()*20:26+rand()*30,anim:{bob:.15+rand()*.2,amp:1.2,phase:rand()*6}}),4)}
  if(w('ruin')>.32){add('halloween/gravestone',Math.round(4+w('ruin')*14),()=>({h:1.6+rand(),ry:rand()-.5}),10);add('halloween/arch',2,{w:6,ry:rand()*3},14);add('medieval/building_destroyed',2,()=>({w:9,ry:rand()*6}),20);add('halloween/tree_dead_large',Math.round(3+w('ruin')*6),()=>({h:8+rand()*4,ry:rand()*6}),10)}
  if(w('home')>.32){add('medieval/building_home_'+(rand()>.5?'A':'B')+'_'+['red','blue','green','yellow'][Math.floor(rand()*4)],Math.round(2+w('home')*6),()=>({w:9,ry:rand()*6,glow:night?0x553311:null,gi:.4}),18);add('medieval/building_well_blue',1,{w:4},12);add('medieval/fence_wood_straight',6,()=>({w:4,ry:rand()*3}),8)}
@@ -619,13 +619,16 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
  const NOUNS=[[/우물|\bwell\b/i,'medieval/building_well_'+['blue','green','red','yellow'][Math.floor(rand()*4)],{w:6}],[/장미|꽃 한 송이|rose/i,'q/Flower_3_Group',{w:4}],[/의자|벤치|bench/i,'halloween/bench_decorated',{w:3}],[/등불|등잔|가로등|램프|lantern|lamp/i,'halloween/post_lantern',{h:5,glow:0xffb54a,gi:.9}],[/무덤|묘비|grave/i,'halloween/grave_A',{h:2.4}],[/성[을이에은]|궁전|castle|palace/i,'medieval/building_castle_'+['blue','red'][Math.floor(rand()*2)],{w:22}],[/풍차|windmill/i,'medieval/building_windmill_yellow',{w:14}],[/텐트|캠핑|tent/i,'medieval/tent',{w:7}],[/자동차|택시|\bcar\b|taxi/i,'city/car_taxi',{w:5}],[/로켓|우주선|rocket|spaceship/i,'space/lander_B',{w:7}],[/탑|타워|tower/i,'medieval/building_tower_B_blue',{w:9}],[/다리를|다리 위|bridge/i,'medieval/building_bridge_A',{w:10}],[/교회|성당|church/i,'medieval/building_church_red',{w:14}],[/집[이을에으]|house|home/i,'medieval/building_home_B_red',{w:11}],[/관|coffin/i,'halloween/coffin_decorated',{w:3}],[/촛불|candle/i,'halloween/candle_triple',{h:1.2,glow:0xffc070}],[/호박|pumpkin/i,'halloween/pumpkin_orange_jackolantern',{w:2,glow:0xff7a1a,gi:.5}],[/책|book/i,'furniture/book_set',{w:2.2}]]
  let focal=0;for(const [re,name,o] of NOUNS){if(!re.test(text)||focal>2)continue;const x=(focal%2?1:-1)*(7+focal*3)+(rand()-.5)*2,z=2-focal*7;if(walk(x,z)){kit.push([name,x,z,{...o,ry:(rand()-.5)*.8}]);focal++}}
  // a giant still-life of whatever the sentence names (a key, a clock, tea, a lamp…) at the centre of the world
- const THINGS=[[/별|밤하늘|우주|은하/,'vintage_binocular'],[/시계|초침|시간이/,'vintage_pocket_watch'],[/차를|찻잔|커피|티타임/,'tea_set_01'],[/편지|엽서|안부/,'postcard_set_01'],
-  [/장미|꽃을|꽃이|물을 주|정원/,'watering_can_metal_01'],[/바다|파도|소라|해변/,'lambis_shell'],[/고래/,'bronze_whale_statue'],[/여행|떠나|기차|가방/,'vintage_suitcase'],[/길을|방향|나침반|항해/,'seadogs_compass'],
-  [/사진|카메라/,'Camera_01'],[/노래|음악|기타|선율/,'Ukulele_01'],[/고양이/,'concrete_cat_statue'],[/등불|램프|촛불|불빛|등잔/,'vintage_oil_lamp'],[/케이크|생일|빵/,'strawberry_chocolate_cake'],
-  [/아침|잠에서|알람/,'alarm_clock_01'],[/학교|칠판|수업|공부/,'standing_chalkboard_01'],[/영화|극장|스크린/,'filmstrip_projector_8mm'],[/생각|아이디어|발견/,'lightbulb_01'],[/비밀|진실|수수께끼|단서/,'magnifying_glass_01'],
-  [/코끼리|동물/,'carved_wooden_elephant'],[/사자|왕[이은을]/,'lion_head'],[/싸움|전쟁|방패|용기/,'kite_shield'],[/유전자|실험|세포/,'chemistry_set']]
- const hitT=THINGS.find(([re])=>re.test(text)),E=hitT?{model:hitT[1]}:null
- if(E){const x=0,z=-16;kit.push(['ph/'+E.model,x,z,{h:10,ry:(rand()-.5)*.8}]);const spot=new THREE.PointLight(light.clone().lerp(new THREE.Color(1,1,1),.5),night?2.2:1.2,30,1.6);spot.position.set(0,W.surfaceY(x,z)+12,z+6);g.add(spot)
+ // the objects the sentence names stand together as a still-life in front of you; nothing else is invented
+ const things=R.things||[]
+ const surface=things.find(t=>/table|Shelf/.test(t.model)),rest=things.filter(t=>t!==surface)
+ if(surface){ // a table holds the other things, like a still-life
+  const tz=-6,ty=W.surfaceY(0,tz)||0,hold=new THREE.Group();hold.position.set(0,ty,tz);hold.rotation.y=(rand()-.5)*.5;g.add(hold)
+  jobs.push(put(hold,'ph/'+surface.model,0,0,{s:6.5}).then(tb=>{const top=tb?tb.userData.size.y:2.3
+   return Promise.all(rest.map((t,k)=>put(hold,'ph/'+t.model,rest.length>1?(k?2.4:-2.4):0,0,{h:2.8,y:top,ry:(rand()-.5)*1.2})))}))
+ }else rest.forEach((t,k)=>{const x=[0,-8,8][k],z=[-12,-7,-7][k];kit.push(['ph/'+t.model,x,z,{h:[8,5,5][k],ry:(rand()-.5)*.9}])})
+ const E=surface||things[0]
+ if(E){const x=0,z=-12;const spot=new THREE.PointLight(light.clone().lerp(new THREE.Color(1,1,1),.5),night?2.2:1.2,30,1.6);spot.position.set(0,W.surfaceY(x,z)+12,z+6);g.add(spot)
   drift(g,{count:60,w:14,d:14,h:12,y0:W.surfaceY(x,z),x,z,sprite:'spark1',size:.8,color:'#fff1c2',add:true,vy:.3,bob:.4,sway:.3,twinkle:true,rand})}
  fires.forEach(([x,z])=>{const l=new THREE.PointLight(0xff6a2a,2.2,34,1.6);l.position.set(x,W.surfaceY(x,z)+4,z);l.userData.anim=(dt,t)=>{l.intensity=1.6+Math.sin(t*9+x)*.5+Math.sin(t*23+z)*.3};g.add(l);drift(g,{count:120,w:10,d:10,h:16,y0:W.surfaceY(x,z),x,z,sprite:'spark1',size:1.1,color:'#ff8a3a',add:true,vy:3.5,sway:1.2,twinkle:true,rand})})
  kit.forEach(([n,x,z,o])=>{jobs.push(put(g,n,x,z,{...o,y:(o.y||0)+(W.surfaceY(x,z)||0)}))})
