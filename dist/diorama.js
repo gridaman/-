@@ -1,9 +1,9 @@
-// Book diorama: each book's building is a small, dense street corner, after the three.js
-// webgl_animation_keyframes scene (Littlest Tokyo): a rounded asphalt slab with a street and a
-// crosswalk, a raised sidewalk, the book's house beside a taller annex, signboards that carry the
-// title and the reader's own sentences, utility poles with sagging wires, rooftop clutter, and the
-// book's object standing on the annex roof. Each saved sentence puts a matching object in the shop
-// window, and each finished reading quest adds a piece to the corner.
+// Book diorama: each book's concept scene (the house and its scenery from dream.js RECIPES) set on a
+// raised base whose ground, sides and signs follow the concept, after the three.js
+// webgl_animation_keyframes diorama: a castle stands in a stone courtyard with a moat, a small planet
+// on a starry disc, a watermill on a meadow with a stream, a city block on asphalt with a crosswalk.
+// The book's own object stands at the front with the reader's sentences shown as matching objects,
+// and each finished reading quest adds a piece to the scene.
 ;(function(){
 const W=window.__wild,D=window.__dream,THREE=window.THREE
 if(!W||!D)return
@@ -109,112 +109,164 @@ function propFor(q,taken){for(const [re,model,word] of SENTENCE_PROPS)if(re.test
 const REWARDS={first:'종이 등불 줄',person:'인물 조각상',question:'물음표 네온',against:'반대편 현수막',life:'창가 화분',catch:'지붕 위 금빛 등'}
 window.questReward=id=>REWARDS[id]
 
-window.dressBuilding=async function(g,book,c,main,s){
+// ── each concept gets its own ground: what the base is made of, how its top is painted, how its signs look
+const STYLE={
+ planet:{ground:'night',side:'#232a4a',sign:'neon',round:true},
+ observatory:{ground:'metal',side:'#3d4452',sign:'neon'},
+ spacebase:{ground:'metal',side:'#3d4452',sign:'neon'},
+ inn:{ground:'cobble',side:'#6b5340',sign:'wood'},
+ windmill:{ground:'meadow',side:'#7a5a3c',sign:'wood',round:true},
+ castle:{ground:'courtyard',side:'#6e6a66',sign:'stone'},
+ crypt:{ground:'soil',side:'#2f2a26',sign:'stone'},
+ watchtower:{ground:'fogcobble',side:'#4a4540',sign:'wood'},
+ city:{ground:'asphalt',side:'#3b3638',sign:'neon'},
+ kitchen:{ground:'cobble',side:'#6b5340',sign:'wood'},
+ watermill:{ground:'river',side:'#6a5038',sign:'wood'},
+ lumbermill:{ground:'forest',side:'#5c4330',sign:'wood'},
+ fortress:{ground:'courtyard',side:'#6e6a66',sign:'stone'},
+ church:{ground:'stone',side:'#8a847a',sign:'stone'},
+ workshop:{ground:'dirt',side:'#6a5038',sign:'wood'},
+ cottage:{ground:'garden',side:'#7a5a3c',sign:'wood',round:true},
+ farmhouse:{ground:'meadow',side:'#7a5a3c',sign:'wood'},
+ market:{ground:'cobble',side:'#6b5340',sign:'wood'}}
+const rnd=Math.random
+let SEA_W=10
+function speckle(x,cw,ch,n,cols,sz){for(let i=0;i<n;i++){x.fillStyle=cols[i%cols.length];const s=sz[0]+rnd()*(sz[1]-sz[0]);x.fillRect(rnd()*cw,rnd()*ch,s,s)}}
+function stones(x,cw,ch,px,size,cols,gap){for(let y=0;y<ch;y+=size*px*.8)for(let i=0,xo=(Math.floor(y/(size*px*.8))%2)*size*px*.5;i<cw+size*px;i+=size*px){x.fillStyle=cols[Math.floor(rnd()*cols.length)];const w=size*px*(.75+rnd()*.2),h=size*px*.62;x.beginPath();x.roundRect?x.roundRect(i-xo,y,w,h,px*.18):x.rect(i-xo,y,w,h);x.fill()}}
+// paint the top of the base. front = canvas y where the display strip starts (sign, object, sentence shelf)
+function paintGround(kind,x,px,cw,ch,front,col){
+ const path=(c,w)=>{x.fillStyle=c;x.beginPath();x.moveTo(cw/2-w*px,ch);x.quadraticCurveTo(cw/2-w*.6*px,ch*.6,cw/2-w*.45*px,ch*.32);x.lineTo(cw/2+w*.45*px,ch*.32);x.quadraticCurveTo(cw/2+w*.6*px,ch*.6,cw/2+w*px,ch);x.fill()}
+ switch(kind){
+ case 'meadow':case 'garden':x.fillStyle=kind==='garden'?'#9bcf7c':'#8cc46a';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/220,['#7db45c','#a6d887','#79ad57'],[2,5])
+  if(kind==='garden')speckle(x,cw,ch,cw*ch/2600,['#ff9fbf','#fff1a8','#ffffff','#f7b6d2'],[4,7]);path('#d9b98a',2.2);speckle(x,cw,ch,0,[],[1,1]);break
+ case 'forest':x.fillStyle='#6f8f4a';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/160,['#5e7c3d','#7f9e55','#8a6a42','#56713a'],[2,6]);path('#9a7a52',2);speckle(x,cw,ch,cw*ch/900,['#b08a5a','#c79f6b'],[3,6]);break
+ case 'river':x.fillStyle='#8cc46a';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/220,['#7db45c','#a6d887'],[2,5])
+  x.fillStyle='#5fa9c9';x.beginPath();x.moveTo(0,ch*.18);x.bezierCurveTo(cw*.3,ch*.08,cw*.25,ch*.62,cw*.05,ch*.95);x.lineTo(0,ch);x.lineTo(0,ch*.18);x.fill();x.strokeStyle='#bfe6f2';x.lineWidth=px*.15;x.stroke();path('#d9b98a',2);break
+ case 'cobble':x.fillStyle='#b9a58c';x.fillRect(0,0,cw,ch);stones(x,cw,ch,px,1.1,['#c9b59a','#b59f84','#d4c2a8','#a89279'],0);break
+ case 'fogcobble':x.fillStyle='#7d7a74';x.fillRect(0,0,cw,ch);stones(x,cw,ch,px,1.1,['#8a8680','#77736d','#95918a','#6c6862'],0);x.fillStyle='rgba(235,235,240,.18)';x.fillRect(0,0,cw,ch);break
+ case 'courtyard':x.fillStyle='#a9a39a';x.fillRect(0,0,cw,ch);stones(x,cw,ch,px,2,['#b5afa5','#a29c92','#bfb9ae','#99938a'],0)
+  x.strokeStyle='#4f8fb5';x.lineWidth=px*1.4;x.strokeRect(px*.9,px*.9,cw-px*1.8,ch-px*1.8);x.strokeStyle='#8cc4dd';x.lineWidth=px*.15;x.strokeRect(px*.4,px*.4,cw-px*.8,ch-px*.8)
+  x.fillStyle='#8a6a48';x.fillRect(cw/2-px*1.6,ch-px*2,px*3.2,px*2);break
+ case 'stone':x.fillStyle='#d8d2c6';x.fillRect(0,0,cw,ch);stones(x,cw,ch,px,2.4,['#e2dcd0','#d0c9bc','#e8e3d8'],0);x.fillStyle='rgba(176,140,90,.25)';x.fillRect(cw/2-px*1.6,0,px*3.2,ch);break
+ case 'soil':x.fillStyle='#4a4234';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/200,['#3d362b','#5a5040','#4f6b3c','#3f5a32'],[2,7]);path('#6b604c',1.8);break
+ case 'dirt':x.fillStyle='#b08e66';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/200,['#9f7d57','#c29f74','#8e6e4c','#d1b089'],[2,6]);break
+ case 'metal':x.fillStyle='#5d636c';x.fillRect(0,0,cw,ch);x.strokeStyle='#787f89';x.lineWidth=2;for(let i=0;i<cw;i+=px*2.4){x.beginPath();x.moveTo(i,0);x.lineTo(i,ch);x.stroke()}for(let j=0;j<ch;j+=px*2.4){x.beginPath();x.moveTo(0,j);x.lineTo(cw,j);x.stroke()}
+  speckle(x,cw,ch,cw*ch/1400,['#8a929c'],[2,3]);x.strokeStyle='#f2c230';x.lineWidth=px*.3;x.beginPath();x.arc(cw*.8,ch*.25,px*3,0,7);x.stroke();x.fillStyle='#f2c230';x.font=`900 ${px*2.6}px ${KR}`;x.textAlign='center';x.textBaseline='middle';x.fillText('H',cw*.8,ch*.25);for(let i=0;i<cw;i+=px*.9){x.fillStyle=(i/(px*.9))%2<1?'#f2c230':'#2b2b2b';x.fillRect(i,front-px*.5,px*.9,px*.5)}break
+ case 'night':{const g=x.createRadialGradient(cw/2,ch/2,10,cw/2,ch/2,Math.max(cw,ch)*.6);g.addColorStop(0,'#3f4f8f');g.addColorStop(1,'#1e2650');x.fillStyle=g;x.fillRect(0,0,cw,ch)
+  speckle(x,cw,ch,cw*ch/700,['#fff6c8','#ffffff','#bcd2ff'],[1.5,3.5]);x.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<7;i++){x.beginPath();x.arc(rnd()*cw,rnd()*ch,px*(.6+rnd()*1.4),0,7);x.fill()}
+  x.fillStyle='#86c46a';x.beginPath();x.ellipse(cw/2,ch*.42,cw*.3,ch*.27,0,0,7);x.fill();speckle(x,cw,ch,0,[],[1,1]);break}
+ case 'sea':{x.fillStyle='#e8d6a6';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/300,['#dcc893','#f1e2b8','#d2bd88'],[2,4])
+  const sw=SEA_W*px;const g=x.createLinearGradient(0,0,sw,0);g.addColorStop(0,'#2f7fa8');g.addColorStop(.8,'#4fa3c4');g.addColorStop(1,'#7cc4d8');x.fillStyle=g;x.beginPath();x.moveTo(0,0);x.lineTo(sw*.85,0);for(let y=0;y<=ch;y+=px)x.lineTo(sw*.85+Math.sin(y/px*.9)*px*.6,y);x.lineTo(0,ch);x.fill()
+  x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=px*.18;x.beginPath();for(let y=0;y<=ch;y+=px)x.lineTo(sw*.85+Math.sin(y/px*.9)*px*.6,y);x.stroke();break}
+ case 'asphalt':{x.fillStyle='#3d3839';x.fillRect(0,0,cw,ch);speckle(x,cw,ch,cw*ch/600,['rgba(255,255,255,.05)'],[2,3])
+  x.fillStyle='#cfc6b8';x.fillRect(0,0,cw,front);const mid=(front+ch)/2;x.strokeStyle='#efe9dc';x.lineWidth=px*.16;x.setLineDash([px*1.4,px*1.1]);x.beginPath();x.moveTo(px*2,mid);x.lineTo(cw-px*2,mid);x.stroke();x.setLineDash([])
+  x.fillStyle='#f1ece0';for(let i=0;i<6;i++)x.fillRect(px*(1.4+i*1.05),front+px*.6,px*.6,ch-front-px*1.2);break}
+ }
+ // a soft edge in the book's colour so each corner still reads as that book
+ x.strokeStyle=col;x.globalAlpha=.55;x.lineWidth=px*.35;x.strokeRect(px*.18,px*.18,cw-px*.36,ch-px*.36);x.globalAlpha=1
+}
+// title and sentence boards in the concept's material
+function themedSign(kind,text,sub,col,w,h){const cv=document.createElement('canvas');cv.width=512;cv.height=Math.round(512*h/w);const x=cv.getContext('2d')
+ const bg={wood:'#8a5e3c',stone:'#c9c3b8',neon:'#1d2433'}[kind],fg={wood:'#fff2d8',stone:'#3d3933',neon:col}[kind]
+ x.fillStyle=bg;x.fillRect(0,0,cv.width,cv.height)
+ if(kind==='wood'){x.strokeStyle='rgba(60,35,20,.35)';x.lineWidth=3;for(let y=12;y<cv.height;y+=22){x.beginPath();x.moveTo(0,y+Math.sin(y)*3);x.bezierCurveTo(cv.width*.3,y+6,cv.width*.7,y-6,cv.width,y);x.stroke()}}
+ if(kind==='stone'){speckle(x,cv.width,cv.height,500,['#bdb7ab','#d4cec3'],[2,4])}
+ x.strokeStyle=kind==='neon'?col:'rgba(0,0,0,.25)';x.lineWidth=kind==='neon'?6:8;x.strokeRect(10,10,cv.width-20,cv.height-20)
+ if(kind==='neon'){x.shadowColor=col;x.shadowBlur=18}
+ x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';let s=Math.min(cv.height*(sub?.36:.5),76);x.font=`800 ${s}px ${KR}`;while(x.measureText(text).width>cv.width-50&&s>18){s-=2;x.font=`800 ${s}px ${KR}`}
+ x.fillText(text,cv.width/2,sub?cv.height*.4:cv.height/2)
+ if(sub){x.shadowBlur=0;x.globalAlpha=.85;let t=Math.min(cv.height*.2,40);x.font=`600 ${t}px ${KR}`;while(x.measureText(sub).width>cv.width-50&&t>14){t-=2;x.font=`600 ${t}px ${KR}`}x.fillText(sub,cv.width/2,cv.height*.76);x.globalAlpha=1}
+ const face=new THREE.MeshBasicMaterial({map:canvasTex(cv),toneMapped:false}),side=toon(darken(bg,.2))
+ const m=mesh(new THREE.BoxGeometry(w,h,.3),[side,side,side,side,face,face]);m.userData.face=face;return m}
+function signPost(kind,h){const g=new THREE.Group(),mat=toon(kind==='wood'?'#6b4a35':kind==='stone'?'#9a948a':'#3a3c40')
+ for(const s of [-1,1]){const p=mesh(kind==='stone'?new THREE.BoxGeometry(.35,h,.35):new THREE.CylinderGeometry(.12,.15,h,8),mat);p.position.set(s*1.5,h/2,0);g.add(p)}return g}
+
+// ── what the book is about, read from its title, summary, tags and the reader's sentences
+const THEMES=[
+ {id:'sea',re:/바다|섬|항해|어부|고래|파도|해변|노인과 바다|물고기|청새치/},
+ {id:'desert',re:/사막|모래|오아시스|낙타/},
+ {id:'forest',re:/숲|나무|산속|오두막/},
+ {id:'flower',re:/꽃|장미|정원|봄/},
+ {id:'star',re:/별|우주|은하|행성|코스모스|하늘/}]
+function themesOf(book){const tags=Array.isArray(book.tags)?book.tags.join(' '):String(book.tags||''),t=[book.t,book.summary||'',tags,...(book.q||[])].join(' ');return THEMES.filter(x=>x.re.test(t)).map(x=>x.id)}
+const GENERIC=new Set(['meadow','cobble','fogcobble','dirt','stone'])
+function boat(col){const g=new THREE.Group(),sh=new THREE.Shape();sh.moveTo(-2.2,.7);sh.lineTo(2.4,.7);sh.quadraticCurveTo(2.2,-.1,1.4,-.45);sh.lineTo(-1.6,-.45);sh.quadraticCurveTo(-2.1,-.1,-2.2,.7)
+ const hull=new THREE.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:true,bevelSize:.12,bevelThickness:.12,bevelSegments:2});hull.translate(0,0,-.75)
+ g.add(mesh(hull,toon('#f4efe2')));const st=mesh(new THREE.BoxGeometry(4.3,.22,1.75),toon(col));st.position.y=.35;g.add(st)
+ const seat=mesh(new THREE.BoxGeometry(.5,.12,1.4),toon('#8a5e3c'));seat.position.set(.3,.6,0);g.add(seat)
+ const mast=mesh(new THREE.CylinderGeometry(.06,.08,4.2,6),toon('#8a5e3c'));mast.position.set(.2,2.6,0);g.add(mast)
+ const sl=new THREE.Shape();sl.moveTo(0,0);sl.lineTo(0,3.4);sl.lineTo(2,.2);sl.lineTo(0,0)
+ const sail=mesh(new THREE.ShapeGeometry(sl),toon('#efe6d0',{side:THREE.DoubleSide}));sail.position.set(.28,.9,0);g.add(sail)
+ g.userData.anim=(dt,t)=>{g.position.y=g.userData.y0+Math.sin(t*1.4)*.12;g.rotation.z=Math.sin(t*1.1)*.05;g.rotation.x=Math.sin(t*.9)*.03}
+ return g}
+window.dressBuilding=async function(g,book,c,main,s,scene,key){
  const L=c.level,r=seeded(book.t+'#diorama'),col=book.c||'#e08a52',jobs=[],quests=book.quests||{}
- const E=window.emblemOf?window.emblemOf(book):{model:'vintage_oil_lamp',label:'등불'}
- const hx=s.x/2,hz=s.z/2,B=2.2,SW=B+.45 // road top, sidewalk top (high enough to clear the lake)
- // layout: house at origin, annex to its right, street along the front
- const aw=Math.max(7,Math.min(12,s.x*.62)),ad=Math.max(7,Math.min(11,s.z*.85)),ah=Math.max(9,Math.min(17,s.y*.62))
- const ax=hx+aw/2+.8,az=-hz*.1
- const x0=-hx-3.2,x1=ax+aw/2+3,zb=-Math.max(hz,ad/2)-2.6,zs=hz+3.2,z1=zs+7.5
- const Wd=x1-x0,Dd=z1-zb,cx=(x0+x1)/2,cz=(zb+z1)/2
- if(main)main.position.y=SW-.15
- // slab, sidewalk, road paint
- const base=slab(Wd,Dd,B+5.5,3.2,'#3b3638',-5.5);base.position.set(cx,0,cz);g.add(base)
- const road=decal(Wd,Dd,3.2,B+.17,(x,px,cw,ch)=>{x.fillStyle='#3d3839';x.fillRect(0,0,cw,ch)
-  for(let i=0;i<900;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.04})`;x.fillRect(Math.random()*cw,Math.random()*ch,2,2)}
-  const sy=(zs-zb)*px,ey=ch,mid=(sy+ey)/2
-  x.strokeStyle='#efe9dc';x.lineWidth=px*.16;x.setLineDash([px*1.4,px*1.1]);x.beginPath();x.moveTo(px*2,mid);x.lineTo(cw-px*2,mid);x.stroke();x.setLineDash([])
-  x.fillStyle='#f1ece0';for(let i=0;i<6;i++)x.fillRect(px*(1.4+i*1.05),sy+px*.6,px*.6,ey-sy-px*1.2)
-  x.fillStyle='rgba(241,236,224,.9)';x.font=`800 ${px*1.3}px ${KR}`;x.textAlign='center';x.textBaseline='middle';x.fillText('천천히',cw*.62,mid+px*1.7)
-  x.strokeStyle='#d8c06a';x.lineWidth=px*.12;x.beginPath();x.moveTo(px*.8,sy+px*.25);x.lineTo(cw-px*.8,sy+px*.25);x.stroke()})
- road.position.set(cx,road.position.y,cz);g.add(road)
- const swD=zs-zb,swc=(zb+zs)/2
- const walk=slab(Wd-1.2,swD-.6,SW-B,2.4,'#cfc6b8',B);walk.position.set(cx,0,swc);g.add(walk)
- const tiles=decal(Wd-1.2,swD-.6,2.4,SW+.17,(x,px,cw,ch)=>{x.fillStyle='#d6cdbf';x.fillRect(0,0,cw,ch);x.strokeStyle='#bdb3a4';x.lineWidth=2
-  for(let i=0;i<cw;i+=px*1.2){x.beginPath();x.moveTo(i,0);x.lineTo(i,ch);x.stroke()}for(let j=0;j<ch;j+=px*1.2){x.beginPath();x.moveTo(0,j);x.lineTo(cw,j);x.stroke()}
-  x.strokeStyle='#e9e2d6';x.lineWidth=px*.3;x.strokeRect(px*.15,px*.15,cw-px*.3,ch-px*.3)})
- tiles.position.set(cx,tiles.position.y,swc);g.add(tiles)
-
- // annex: tiled tower with windows, shop band, parapet, rooftop clutter
- const floors=Math.max(2,Math.round((ah-2.6)/3.2)),cols=Math.max(2,Math.round(aw/2.6))
- const fT=facade(book,col,floors,cols,aw,ah),fS=facade(book,col,floors,Math.max(2,Math.round(ad/2.6)),ad,ah),roofM=toon('#5d5a57')
- const fM=new THREE.MeshToonMaterial({map:fT,gradientMap:W.toonRamp||null}),sM=new THREE.MeshToonMaterial({map:fS,gradientMap:W.toonRamp||null});if(W.styleToon){W.styleToon(fM,false,true);W.styleToon(sM,false,true)}
+ const ST=STYLE[key]||STYLE.farmhouse,E=window.emblemOf?window.emblemOf(book):{model:'vintage_oil_lamp',label:'등불'}
+ const B=2.2,hx=s.x/2,hz=s.z/2
+ // footprint of the concept scene (ignore particles and orbiting things)
+ const bb=new THREE.Box3();scene.updateMatrixWorld(true)
+ scene.traverse(o=>{if(!o.isMesh)return;let p=o,fly=false;while(p&&p!==scene){const a=p.userData.anim;if(a&&(a.orbit||a.bob))fly=true;p=p.parent}if(fly)return;const b=new THREE.Box3().setFromObject(o);bb.union(b)})
+ if(bb.isEmpty())bb.set(new THREE.Vector3(-hx,0,-hz),new THREE.Vector3(hx,1,hz))
+ const sx0=Math.max(-17,Math.min(bb.min.x,-hx)),sx1=Math.min(17,Math.max(bb.max.x,hx)),sz0=Math.max(-15,Math.min(bb.min.z,-hz)),sz1=Math.min(13,Math.max(bb.max.z,hz))
+ const TH=themesOf(book),sea=TH.includes('sea')
+ let ground=ST.ground
+ if(GENERIC.has(ground)){if(sea)ground='sea';else if(TH.includes('forest'))ground='forest';else if(TH.includes('flower'))ground='garden';else if(TH.includes('desert'))ground='dirt'}
+ const seaStrip=ground==='sea'?11:0
+ const front=sz1+1.2,x0=sx0-2-seaStrip,x1=sx1+2,z0=sz0-2,z1=front+6.5
+ let Wd=x1-x0,Dd=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,rad=Math.min(Wd,Dd)*.18
+ if(ST.round&&!seaStrip){const d=Math.max(Wd,Dd);Wd=Dd=d;rad=d/2-.01}
+ scene.position.y=B;g.add(scene)
+ // base: concept material on the sides, a painted top
+ const base=slab(Wd,Dd,B+5.5,rad,ST.side,-5.5);base.position.set(cx,0,cz);g.add(base)
+ const fy=(front-(cz-Dd/2))
+ SEA_W=seaStrip;const top=decal(Wd,Dd,rad,B+.17,(x,px,cw,ch)=>paintGround(ground,x,px,cw,ch,fy*px,col),ST.round?28:36);top.position.set(cx,top.position.y,cz);g.add(top)
+ if(L===0)jobs.push(put(scene,'medieval/building_scaffolding',0,-1,{w:s.x*1.15,h:s.y*1.05}))
  const glowMats=[]
- const annex=new THREE.Group();annex.position.set(ax,SW,az);g.add(annex)
- const box=mesh(new THREE.BoxGeometry(aw,ah,ad),[sM,sM,roofM,roofM,fM,fM]);box.position.y=ah/2;annex.add(box)
- const trim=toon(darken(col,.25))
- for(const [w,d,x,z] of [[aw+.3,.35,0,ad/2],[aw+.3,.35,0,-ad/2],[.35,ad+.3,aw/2,0],[.35,ad+.3,-aw/2,0]]){const p=mesh(new THREE.BoxGeometry(w,.9,d),trim);p.position.set(x,ah+.45,z);annex.add(p)}
- const fh=(ah-2.72)/floors
- for(let f=1;f<=floors;f++){const ledge=mesh(new THREE.BoxGeometry(aw+.25,.18,.5),trim);ledge.position.set(0,ah-f*fh,ad/2+.1);annex.add(ledge)}
- const awning=mesh(new THREE.BoxGeometry(aw*.62,.16,1.6),toon(col));awning.position.set(-aw*.06,2.55,ad/2+.75);awning.rotation.x=.22;annex.add(awning)
- // rooftop: AC units, water tank, antenna
- const ac=toon('#e9e6df');for(let i=0;i<2;i++){const u=mesh(new THREE.BoxGeometry(1.4,.9,.9),ac);u.position.set(-aw/2+1.2+i*1.7,ah+.45,-ad/2+1);annex.add(u);const fan=mesh(new THREE.CylinderGeometry(.32,.32,.05,12),toon('#6b6a66'));fan.rotation.x=Math.PI/2;fan.position.set(u.position.x,u.position.y,u.position.z+.46);annex.add(fan)}
- jobs.push(put(annex,'city/watertower',aw/2-1.8,-ad/2+1.8,{h:4.2,y:ah}))
- // facade clutter: wall AC units, a drainpipe, a vending machine at the shop front
- for(let f=0;f<Math.min(floors,3);f++){const u=mesh(new THREE.BoxGeometry(1.1,.75,.6),ac);u.position.set(aw/2+.32,ah-(f*fh+fh*.55),-ad*.15+(f%2)*1.4);u.rotation.y=Math.PI/2;annex.add(u)}
- const pipe=mesh(new THREE.CylinderGeometry(.13,.13,ah,8),toon('#5b6268'));pipe.position.set(-aw/2+.25,ah/2,ad/2+.2);annex.add(pipe)
- {const cv=document.createElement('canvas');cv.width=128;cv.height=256;const x=cv.getContext('2d');x.fillStyle=col;x.fillRect(0,0,128,256);x.fillStyle='#f8f4ea';x.fillRect(10,14,108,120)
-  const cans=['#e4574a','#3d7fd0','#f2b134','#47a36b','#8a5bd1','#e88b3a'];for(let i=0;i<12;i++){x.fillStyle=cans[i%6];x.fillRect(18+(i%4)*25,22+Math.floor(i/4)*38,16,30)}
-  x.fillStyle='#2b2523';x.fillRect(14,150,100,26);x.fillRect(30,200,68,30);x.fillStyle='#fff';x.font='700 18px '+KR;x.textAlign='center';x.fillText('책 음료',64,169)
-  const fm=new THREE.MeshBasicMaterial({map:canvasTex(cv),toneMapped:false}),sm=toon(darken(col,.2)),vm=mesh(new THREE.BoxGeometry(1.4,2.6,1),[sm,sm,sm,sm,fm,sm]);vm.position.set(aw/2-1,1.3,ad/2+.55);annex.add(vm);glowMats.push(fm)}
- const ant=mesh(new THREE.CylinderGeometry(.05,.05,3.4,4),toon('#3a3c40'));ant.position.set(aw/2-.6,ah+1.7,ad/2-.6);annex.add(ant)
- // the book's object on the annex roof
- const eh=Math.max(5,Math.min(ah*.95,aw*1.2))*[.72,.8,.86,.92,.96,1][L]
- let em=await put(annex,'ph/'+E.model,0,.3,{h:eh,ry:-.4+(r()-.5)*.3,y:ah+.9})
- if(em){const es=em.userData.size,cap=aw*1.45;if(Math.max(es.x,es.z)>cap){em.scale.multiplyScalar(cap/Math.max(es.x,es.z))}
-  window.lightEmblem?.(em);if(L>=5)em.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color(0xffb84a);m.material.emissiveIntensity=.18}})
-  const ped=mesh(new THREE.CylinderGeometry(Math.min(aw,ad)*.36,Math.min(aw,ad)*.4,.9,24),toon(lighten(col,.35)));ped.position.y=ah+.45;annex.add(ped)}
- // vertical title sign on the annex corner, horizontal sentence sign over the house door
- const vs=vSign(book.t,'#fbf6ea',col,Math.min(ah*.6,7));vs.position.set(aw/2+.35,ah*.55,ad/2-.6);annex.add(vs)
- for(const dy of [-1,1]){const brk=mesh(new THREE.BoxGeometry(.7,.12,.12),toon('#3a3c40'));brk.position.set(aw/2+.3,ah*.55+dy*Math.min(ah*.6,7)*.38,ad/2-.6);annex.add(brk)}
- glowMats.push(vs.userData.glow)
+ // what the book is about adds its own scenery
+ const edgeL=cx-Wd/2,edgeR=cx+Wd/2,edgeB=cz-Dd/2
+ if(seaStrip){const bt=boat(col);bt.userData.y0=B+.3;bt.position.set(edgeL+seaStrip*.42,B+.3,cz-Dd*.12);bt.rotation.y=.5;g.add(bt)
+  const pier=new THREE.Group();for(let i=0;i<6;i++){const pl=mesh(new THREE.BoxGeometry(1.1,.18,2.6),toon(i%2?'#9a6e48':'#8a5e3c'));pl.position.set(i*1.15,0,0);pier.add(pl)}
+  for(const [px,pz] of [[0,1.2],[0,-1.2],[5.7,1.2],[5.7,-1.2]]){const po=mesh(new THREE.CylinderGeometry(.14,.14,1.6,6),toon('#6b4a35'));po.position.set(px,-.5,pz);pier.add(po)}
+  pier.position.set(edgeL+seaStrip-6.2,B+.45,cz+Dd*.12);g.add(pier)
+  jobs.push(put(g,'space/rocks_A',edgeL+2.4,edgeB+3,{w:3.4,y:B}),put(g,'medieval/rock_single_B',edgeL+seaStrip*.7,z1-3.5,{w:1.8,y:B}),put(g,'ph/lambis_shell',edgeL+seaStrip+1.5,z1-2.5,{h:.8,y:B+.2}))}
+ if(TH.includes('desert'))for(let i=0;i<3;i++)jobs.push(put(g,'furniture/cactus_medium_'+(i%2?'A':'B'),edgeR-2.2-i*1.6,edgeB+2.5+i*2.4,{h:2.4+r()*1.2,y:B}))
+ if(TH.includes('forest')&&ground!=='forest')for(let i=0;i<3;i++)jobs.push(put(g,'q/Pine_'+(i%2?3:4),edgeR-2.5,edgeB+2.5+i*3.2,{h:7+r()*3,y:B}))
+ if(TH.includes('flower'))for(let i=0;i<4;i++)jobs.push(put(g,'q/'+(i%2?'Flower_4_Group':'Flower_3_Group'),edgeL+2+(i%2)*1.8,edgeB+3+i*1.4,{w:1.8,y:B}))
+ // display strip along the front: title sign, the reader's sentences, and the book's own object
+ const zf=front+2.6,left=cx-Wd/2+2.2,right=cx+Wd/2-2.2
+ const sp=signPost(ST.sign,3.6);sp.position.set(left+1.2,B,zf+1.2);sp.rotation.y=.18;g.add(sp)
+ const ts=themedSign(ST.sign,book.t,'Lv.'+L+'  '+'●'.repeat(L)+'○'.repeat(5-L),col,3.4,1.9);ts.position.set(0,3.4,0);sp.add(ts);glowMats.push(ts.userData.face)
  const q0=(book.q||[])[0]
- const hs=hSign(q0?(q0.length>14?q0.slice(0,14)+'…':q0):'『'+book.t+'』',darken(col,.1),'#fff8ea',Math.min(9,s.x*.9),1.5);hs.position.set(-hx*.1,Math.min(s.y*.42,7.5)+SW,hz+1.6);g.add(hs);glowMats.push(...[].concat(hs.material).filter(m=>m.map))
- const sp=mesh(new THREE.BoxGeometry(.12,.12,1.9),toon('#3a3c40'));sp.position.set(-hx*.1,hs.position.y+.8,hz+.8);g.add(sp)
-
- // level plate on a post at the street corner
- const lv=hSign('Lv.'+L+'  '+'●'.repeat(L)+'○'.repeat(5-L),'#fdfbf7',L>=5?'#c27a0c':'#b0492a',3.6,1.1);lv.position.set(x0+2.2,SW+3.4,zs-.6);lv.rotation.y=.25;g.add(lv)
- const lp=mesh(new THREE.CylinderGeometry(.08,.08,3.4,6),toon('#3a3c40'));lp.position.set(x0+2.2,SW+1.7,zs-.6);g.add(lp)
-
- // poles, wires, street furniture
- const P1=pole(13.5),P2=pole(13.5);P1.position.set(x0+1.2,B,z1-1.4);P2.position.set(x1-1.2,B,z1-1.4);g.add(P1,P2)
- const top1=new THREE.Vector3(x0+1.2,B+13.5-.4,z1-1.4),top2=new THREE.Vector3(x1-1.2,B+13.5-.4,z1-1.4)
- const roofA=new THREE.Vector3(ax-aw/2,SW+ah-.5,az+ad/2),roofB=new THREE.Vector3(ax+aw/2,SW+ah-.8,az+ad/2)
- const ws=[[top1,top2,1.4],[top1.clone().add(new THREE.Vector3(.6,0,0)),top2.clone().add(new THREE.Vector3(-.6,0,0)),1.9],[top1,roofA,1.2],[top2,roofB,.9],[top1.clone().setY(top1.y-1),new THREE.Vector3(-hx,SW+s.y*.5,0),1.4]]
- ws.forEach(([a,b,sg])=>g.add(wire(a,b,sg).mesh))
- jobs.push(put(g,'city/streetlight',x1-3,zs-.8,{h:7.5,ry:Math.PI,y:SW}),put(g,'city/firehydrant',x1-1.5,zs-.8,{h:1.1,y:SW}),
-  put(g,'city/trash_A',ax+aw/2+1.6,zb+1.8,{h:1.5,y:SW}),put(g,'city/box_A',ax+aw/2+1.5,zs-1.6,{h:1,y:SW,ry:.4}),put(g,'city/box_B',ax+aw/2+1.9,zs-2.6,{h:.9,y:SW,ry:-.3}),
-  put(g,'restaurant/crate_tomatoes',ax-aw*.3,az+ad/2+1.6,{w:1.5,y:SW}),put(g,'restaurant/crate_carrots',ax+aw*.05,az+ad/2+1.6,{w:1.5,y:SW,ry:.1}))
- // planters along the house front
- for(const k of [-1,1]){const px=k*hx*.78,pz=hz+.6;const pl=mesh(new THREE.BoxGeometry(2,.8,.9),toon('#7a5236'));pl.position.set(px,SW+.4,pz);g.add(pl);jobs.push(put(g,k<0?'q/Bush_Common_Flowers':'q/Bush_Common',px,pz,{w:2.1,y:SW+.7}))}
- if(L===0)jobs.push(put(g,'medieval/building_scaffolding',0,-1,{w:s.x*1.15,h:s.y*1.05,y:SW-.15}))
-
- // shop window: one object per saved sentence, on small pedestals along the sidewalk with a word plaque
+ if(q0){const ss=themedSign(ST.sign,q0.length>16?q0.slice(0,16)+'…':q0,'',col,3.2,.9);ss.position.set(0,2,0);sp.add(ss);glowMats.push(ss.userData.face)}
+ // the book's object, big, on its own pedestal at the front-right
+ const eh=Math.max(4.5,Math.min(s.y*.62,9))*[.75,.82,.88,.93,.97,1][L]
+ const pedC=ST.sign==='stone'?'#d6d0c4':ST.sign==='neon'?'#4a5060':lighten(col,.35)
+ const ped=mesh(new THREE.CylinderGeometry(2.1,2.4,1,24),toon(pedC));ped.position.set(right-1.6,B+.5,zf);g.add(ped)
+ let em=await put(g,'ph/'+E.model,right-1.6,zf,{h:eh,ry:-.5+(r()-.5)*.3,y:B+1})
+ if(em){const es=em.userData.size,cap=5.2;if(Math.max(es.x,es.z)>cap)em.scale.multiplyScalar(cap/Math.max(es.x,es.z))
+  window.lightEmblem?.(em);if(L>=5)em.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive=new THREE.Color(0xffb84a);m.material.emissiveIntensity=.18}})}
+ // one object per saved sentence, on small pedestals in the concept's material
  const taken=new Set(['ph/'+E.model]),shown=[]
- for(const q of book.q||[]){if(shown.length>=4)break;const p=propFor(q,taken);if(p)shown.push(p)}
- const slotX=i=>-hx+1.2+i*2.6
- shown.forEach((p,i)=>{const x=slotX(i),z=zs-1.05
-  const ped=mesh(new THREE.BoxGeometry(1.8,1.1,1.8),toon('#efe7da'));ped.position.set(x,SW+.55,z);g.add(ped)
-  const pt=plaque(p.word,1.6);pt.position.set(x,SW+.55,z+.91);g.add(pt)
-  jobs.push(put(g,p.model,x,z,{h:1.9,y:SW+1.1,ry:(r()-.5)*.8}).then(o=>{if(o){const sz=o.userData.size;if(Math.max(sz.x,sz.z)>2.2)o.scale.multiplyScalar(2.2/Math.max(sz.x,sz.z));window.lightEmblem?.(o)}}))})
-
- // quest rewards
- if(quests.first){const w=wire(new THREE.Vector3(x0+1.2,B+9.5,z1-1.4),new THREE.Vector3(x1-1.2,B+9.5,z1-1.4),1.6);g.add(w.mesh);glowMats.push(...lanterns(w.curve,10,col,g))
-  const w2=wire(new THREE.Vector3(x0+1.2,B+9.5,z1-1.4),new THREE.Vector3(ax-aw/2,SW+ah*.7,az+ad/2),1.1);g.add(w2.mesh);glowMats.push(...lanterns(w2.curve,6,lighten(col,.25),g))}
- if(quests.person){const chars=['Knight','Rogue','Barbarian','Mage','Rogue_Hooded'],who=chars[Math.floor(r()*chars.length)]
-  jobs.push(put(g,'chars/'+who,x1-4.4,zs-1.6,{h:3.2,y:SW,ry:-.5}).catch(()=>null))
-  const ped=mesh(new THREE.CylinderGeometry(.9,1,.4,16),toon('#efe7da'));ped.position.set(x1-4.4,SW+.2,zs-1.6);g.add(ped)}
- if(quests.question){const qs=hSign('?','#1f2a36','#7fe0ff',1.6,1.6);qs.position.set(ax-aw/2-.2,SW+ah*.4,az+ad/2-1.2);qs.rotation.y=-Math.PI/2;g.add(qs);glowMats.push(...[].concat(qs.material).filter(m=>m.map))}
- if(quests.against){const ban=hSign('반대편에서 읽기','#fff3d6',darken(col,.2),aw*.8,1.3);ban.position.set(0,ah*.82,ad/2+.2);annex.add(ban)}
- if(quests.life)for(let f=0;f<Math.min(floors,2);f++)for(const k of [-1,1]){const y=ah-(f*fh+fh*.76)-.3,bx=mesh(new THREE.BoxGeometry(aw*.3,.45,.6),toon('#7a5236'));bx.position.set(k*aw*.25,y,ad/2+.32);annex.add(bx);jobs.push(put(annex,'q/Flower_3_Group',k*aw*.25,ad/2+.32,{w:aw*.28,y:y+.2}))}
- if(quests.catch||L>=5){const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:D.spriteTex('spark1'),color:0xffc84a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(eh*1.3,eh*1.3,1);halo.position.set(0,ah+eh*.55,0);annex.add(halo)
-  drift(annex,{count:W.weakGPU?24:60,w:aw*1.4,d:ad*1.4,h:eh+4,y0:ah,sprite:'spark1',size:.9,color:'#ffd56a',add:true,vy:1,sway:.4,twinkle:true,rand:r,z:0})}
-
- // signs and lanterns glow brighter at night
- g.userData.anim=(dt,t)=>{const n=W.env?.night?.value||0;glowMats.forEach(m=>{if(m.emissive)m.emissiveIntensity=.45+n*1.2;else if(m.color)m.color.setScalar(.82+n*.35)})}
+ for(const q of book.q||[]){if(shown.length>=3)break;const p=propFor(q,taken);if(p)shown.push(p)}
+ const span=(right-4.2)-(left+3.4),step=Math.min(2.6,span/Math.max(1,shown.length))
+ shown.forEach((p,i)=>{const x=left+3.6+i*step+step/2-1.3,z=zf+.6
+  const pd=mesh(new THREE.BoxGeometry(1.7,1,1.7),toon(pedC));pd.position.set(x,B+.5,z);g.add(pd)
+  const pt=plaque(p.word,1.5);pt.position.set(x,B+.5,z+.86);g.add(pt)
+  jobs.push(put(g,p.model,x,z,{h:1.8,y:B+1,ry:(r()-.5)*.8}).then(o=>{if(o){const sz=o.userData.size;if(Math.max(sz.x,sz.z)>2)o.scale.multiplyScalar(2/Math.max(sz.x,sz.z));window.lightEmblem?.(o)}}))})
+ // quest rewards, in the concept's style
+ const postKind=ST.sign
+ if(quests.first){const a=new THREE.Vector3(cx-Wd/2+1,B+6,z1-1),b=new THREE.Vector3(cx+Wd/2-1,B+6,z1-1)
+  for(const p of [a,b]){const pp=signPost(postKind,6);pp.children[1].visible=false;pp.position.set(p.x+1.5,B,p.z);g.add(pp)}
+  const w=wire(a,b,1.3);g.add(w.mesh);glowMats.push(...lanterns(w.curve,9,col,g))}
+ if(quests.person){const chars=['Knight','Rogue','Barbarian','Mage','Rogue_Hooded'];jobs.push(put(g,'chars/'+chars[Math.floor(r()*chars.length)],cx+1.5,zf+.8,{h:3.2,y:B,ry:-.3}).catch(()=>null))}
+ if(quests.question){const qs=themedSign(postKind,'?','',col,1.4,1.4);qs.position.set(-hx-.3,B+s.y*.35,hz*.3);qs.rotation.y=-Math.PI/2;g.add(qs);glowMats.push(qs.userData.face)}
+ if(quests.against){const bn=themedSign(postKind,'반대편에서 읽기','',col,3.2,.8);bn.position.set(0,.9,0);sp.add(bn)}
+ if(quests.life)for(let i=0;i<4;i++)jobs.push(put(g,'q/'+(i%2?'Flower_3_Group':'Bush_Common_Flowers'),(i<2?-1:1)*(hx*.6+i%2*1.6),hz+1,{w:1.6,y:B}))
+ if(quests.catch||L>=5){const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:D.spriteTex('spark1'),color:0xffc84a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(eh*1.4,eh*1.4,1);halo.position.set(right-1.6,B+1+eh*.55,zf);g.add(halo)
+  drift(g,{count:W.weakGPU?24:60,w:6,d:6,h:eh+4,y0:B,x:right-1.6,z:zf,sprite:'spark1',size:.9,color:'#ffd56a',add:true,vy:1,sway:.4,twinkle:true,rand:r})}
+ g.userData.anim=(dt,t)=>{const n=W.env?.night?.value||0;glowMats.forEach(m=>{if(m.emissive)m.emissiveIntensity=.45+n*1.2;else if(m.color)m.color.setScalar(.85+n*.3)})}
  await Promise.all(jobs.map(j=>Promise.resolve(j).catch(()=>null)))
- ;(window.__dressed||(window.__dressed=[])).push({g,em,book,col,h:ah,x0:ax-aw/2+.4,x1,z0:az-ad/2+.4,z1,flagY:SW+ah+.9})
- return {plinth:base,emblem:E.label,front:z1-1.5,side:Math.max(-x0,x1)}
+ ;(window.__dressed||(window.__dressed=[])).push({g,em,book,col,h:s.y,x0:cx-Wd/2+1.5,x1,z0:cz-Dd/2+1.5,z1,flagY:B})
+ return {plinth:base,emblem:E.label,front:z1-1.5,side:Math.max(-(cx-Wd/2),cx+Wd/2)}
 }
 })();
