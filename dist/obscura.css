@@ -260,3 +260,21 @@ dialog h3{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--ink2)}
 #lib .ltabs button.on{background:none!important;color:var(--ink)!important}
 dialog,#lib,#qgame .qsheet{scrollbar-width:thin;scrollbar-color:rgba(242,239,233,.3) transparent;color-scheme:dark}
 @media (max-width:760px){#dock button{position:relative!important}#dock button i{position:absolute!important;top:-4px;right:calc(50% - 22px)}}
+/* 더보기 menu */
+#more{position:fixed;z-index:40;min-width:190px;padding:6px;background:rgba(14,14,15,.96);border:1px solid rgba(242,239,233,.18);border-radius:10px;backdrop-filter:blur(10px);display:grid;gap:2px;animation:moreIn .14s ease-out}
+#more button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;font-size:13px;color:var(--ink);cursor:pointer}
+#more button:hover,#more button:focus-visible{background:var(--ink);color:#0b0b0c}
+#more button svg{width:16px;height:16px;flex:none}
+#more button span{flex:1}
+#more button i{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--ink);color:#0b0b0c;display:grid;place-items:center}
+#more button:hover i{background:#0b0b0c;color:var(--ink)}
+@keyframes moreIn{from{opacity:0;transform:translateY(-4px)}}
+#marks span{gap:5px}
+#more button i{flex:0 0 auto!important;width:auto!important;position:static!important}
+/* in a room the top right is: progress, journal, more, then a clear way out (책 추가 isn't needed here) */
+body.in-room #add{display:none!important}
+body.in-room #leave{position:fixed!important;top:16px;right:24px;margin:0!important;z-index:21;height:36px;padding:0 16px!important;border:1px solid var(--ink)!important;border-radius:6px;background:var(--ink)!important;color:#0b0b0c!important;font-size:13px!important;letter-spacing:0;display:flex;align-items:center;gap:6px}
+body.in-room #leave:hover{background:transparent!important;color:var(--ink)!important}
+#more{z-index:60}
+#door button{white-space:nowrap}
+@media (max-width:760px){#door .acts,#door div:has(>button){display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#door button.primary,#door button:last-child{grid-column:1/-1;order:-1}}

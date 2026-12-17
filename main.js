@@ -1,7 +1,7 @@
 import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook,keys,setKeys} from './books.js'
 import {initLibrary} from './library.js'
-import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,createElement} from 'lucide'
+import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,Ellipsis,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
 import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
@@ -57,7 +57,7 @@ function streak(){let n=0,d=new Date();if(!stats.days.includes(today()))d.setDat
 function saveStats(){localStorage['grove-stats']=JSON.stringify(stats);renderMarks()}
 function renderMarks(){let el=$('marks');if(!el){el=document.createElement('div');el.id='marks';$('menu').after(el)}
  const crown=books.filter(b=>b.p>=100).length
- el.replaceChildren(...[[Bookmark,entryCount(),'남긴 감상'],[Flame,streak()+'일','연속 독서일'],[Crown,crown,'완독한 책']].map(([ic,v,t])=>{const s=document.createElement('span');s.title=t;s.append(createElement(ic),String(v));return s}))}
+ el.replaceChildren(...[[Bookmark,'감상 '+entryCount(),'남긴 감상'],[Flame,streak()+'일 연속','연속 독서일'],[Crown,'완독 '+crown,'완독한 책']].map(([ic,v,t])=>{const s=document.createElement('span');s.title=t;s.append(createElement(ic),String(v));return s}))}
 let inside=null
 const canvas=$('world')
 canvas.tabIndex=0
@@ -564,34 +564,38 @@ function dockBtn(icon,label,fn,{primary=false,id='',badge=0}={}){
  if(badge){const i=document.createElement('i');i.textContent=badge;b.append(i)}
  b.onclick=fn;return b
 }
+// the dock keeps two or three plain choices; the rest wait behind 더보기 so a first visit isn't a wall of buttons
+function moreMenu(btn,entries){
+ const old=$('more');if(old){old.remove();return}
+ const m=document.createElement('div');m.id='more';m.setAttribute('role','menu')
+ entries.forEach(([icon,label,fn,badge])=>{const b=document.createElement('button');b.setAttribute('role','menuitem');b.append(createElement(icon));const s=document.createElement('span');s.textContent=label;b.append(s)
+  if(badge){const i=document.createElement('i');i.textContent=badge;b.append(i)}b.onclick=()=>{m.remove();fn()};m.append(b)})
+ document.body.append(m);const r=btn.getBoundingClientRect(),mob=innerWidth<=760
+ if(mob){m.style.right='12px';m.style.bottom=innerHeight-r.top+10+'px'}else{m.style.right=Math.max(12,innerWidth-r.right)+'px';m.style.top=r.bottom+10+'px'}
+ setTimeout(()=>{const off=e=>{if(!m.contains(e.target)&&!btn.contains(e.target)){m.remove();removeEventListener('pointerdown',off,true)}};addEventListener('pointerdown',off,true)})
+}
 function renderDock(){
  let d=$('dock');if(!d){d=document.createElement('nav');d.id='dock';d.setAttribute('aria-label','할 수 있는 것');document.body.append(d)}
+ $('more')?.remove()
  const b=inside,items=[]
  if(!b){const n=books.filter(o=>openQuestCount(o)).length
-  items.push(dockBtn(MapIcon,'지도',()=>villageMap(),{id:'dMap'}),dockBtn(Library,'서재',()=>shelf(),{id:'dShelf'}),
-   dockBtn(ListChecks,'퀘스트',questBoard,{id:'dQuest',badge:n}),dockBtn(Quote,'문장함',()=>gallery(),{id:'dNotes'}),
-   dockBtn(PenLine,'문장 남기기',()=>feed(),{primary:true,id:'dFeed'}))}
+  const more=dockBtn(Ellipsis,'더보기',()=>moreMenu(more,[[PenLine,'문장 남기기',()=>feed()],[ListChecks,'읽기 퀘스트',questBoard,n],[Quote,'문장함',()=>gallery()]]),{id:'dMore',badge:n})
+  items.push(dockBtn(Library,'내 서재',()=>shelf(),{id:'dShelf'}),dockBtn(MapIcon,'지도',()=>villageMap(),{id:'dMap'}),more)}
  else{const n=openQuestCount(b)
-  items.push(dockBtn(NotebookPen,'감상 일지',()=>journal(b),{id:'dJournal'}),dockBtn(ListChecks,'읽기 퀘스트',()=>quests(b),{id:'dQuest',badge:n}),
-   dockBtn(ChartNoAxesColumn,'진도 기록',()=>progress(b),{id:'dProgress'}),dockBtn(Quote,'이 책 문장',()=>gallery(b),{id:'dNotes'}),
-   dockBtn(PenLine,'문장 남기기',()=>feed('',b),{primary:true,id:'dFeed'}))}
+  const more=dockBtn(Ellipsis,'더보기',()=>moreMenu(more,[[ListChecks,'읽기 퀘스트',()=>quests(b),n],[Quote,'이 책 문장',()=>gallery(b)],[PenLine,'문장 남기기',()=>feed('',b)]]),{id:'dMore',badge:n})
+  items.push(dockBtn(ChartNoAxesColumn,'진도 기록',()=>progress(b),{id:'dProgress',primary:true}),dockBtn(NotebookPen,'감상 쓰기',()=>journal(b),{id:'dJournal'}),more)}
  d.replaceChildren(...items);document.body.classList.toggle('in-room',!!b)
 }
 
 // ── First-visit tour: a few coach marks pointing at the real controls. Shown once per place; the menu can replay it.
 const TOURS={
  village:[
-  {t:'책마을에 온 걸 환영해요',d:'읽는 책 한 권이 건물 한 채가 돼요. 진도를 기록할수록 건물이 자라고, 장르마다 색이 다른 구역에 모여요.'},
-  {el:()=>[...document.querySelectorAll('#labels button')].filter(e=>!e.hidden&&e.book&&e.getBoundingClientRect().width>80).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-innerHeight*.4)-Math.abs(b.getBoundingClientRect().top-innerHeight*.4))[0],t:'건물 이름표',d:'이름표를 누르면 그 건물 앞으로 걸어가요. 문 앞에서 들어가기를 누르면 책의 방이 열려요. WASD·방향키나 드래그로도 움직여요.'},
-  {el:()=>$('dMap'),t:'지도',d:'구역과 건물을 한눈에 보고, 누르면 바로 그곳으로 가요.'},
-  {el:()=>$('dQuest'),t:'읽기 퀘스트',d:'레벨이 오를 때마다 첫인상, 질문 하나 같은 짧은 퀘스트가 열려요. 숫자는 퀘스트가 기다리는 책의 수예요.'},
-  {el:()=>$('dFeed'),t:'문장 남기기',d:'마음에 남은 문장을 적으면 그 책의 방 벽에 액자로 걸리고, 문장에 어울리는 작은 세계가 생겨요.'},
-  {el:()=>$('add'),t:'책 추가',d:'새로 읽는 책은 여기서 제목이나 ISBN 바코드로 추가해요.'}],
+  {t:'책마을에 온 걸 환영해요',d:'읽는 책 한 권이 건물 한 채가 돼요. 기록을 남길수록 건물 주변이 꽃, 나무, 불빛으로 채워져요.'},
+  {el:()=>$('add'),t:'1. 책 추가',d:'읽고 있는 책을 제목이나 ISBN으로 추가하면 마을에 건물이 생겨요.'},
+  {el:()=>$('dShelf'),t:'2. 내 서재',d:'읽은 쪽수, 별점, 한 줄 평을 기록하는 곳이에요. 나머지 기능은 더보기에 있어요.'}],
  room:[
-  {t:'책의 방',d:'이 방은 한 권의 책을 위한 공간이에요. 벽의 액자, 책상, 칠판을 눌러 볼 수 있어요.'},
-  {el:()=>$('dJournal'),t:'감상 일지',d:'책상과 같은 곳이에요. 오늘 읽은 쪽수와 생각을 날짜별로 남겨요.'},
-  {el:()=>$('dQuest'),t:'읽기 퀘스트',d:'방의 칠판과 같아요. 열린 퀘스트를 하나씩 하면 칠판에 체크가 쌓여요.'},
-  {el:()=>$('dProgress'),t:'진도 기록',d:'읽은 쪽수를 적으면 레벨이 오르고, 다음 퀘스트가 열려요.'},
+  {t:'책의 방',d:'이 책만을 위한 방이에요. 벽의 액자, 책상, 칠판을 눌러 볼 수 있어요.'},
+  {el:()=>$('dProgress'),t:'진도 기록',d:'읽은 쪽수를 적으면 레벨이 오르고 마을의 건물 주변이 더 풍성해져요.'},
   {el:()=>$('leave'),t:'나가기',d:'다 둘러봤으면 여기서 마을로 돌아가요.'}]
 }
 function tour(kind,force=false){
