@@ -1,0 +1,2 @@
+Models and HDRI in this folder are from Poly Haven (https://polyhaven.com), released under CC0 1.0 Universal (public domain).
+https://polyhaven.com/license

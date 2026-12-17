@@ -187,3 +187,42 @@ dialog{width:min(480px,94vw)}
 .line>.row{min-width:0}
 .line>.row:first-child{flex:1}
 .line>.row+.row{flex:none;width:auto!important;white-space:nowrap;justify-content:center;font-variant-numeric:tabular-nums;color:var(--ink2)}
+
+/* ── archive: sentence record and reading journal */
+dialog h3{font-size:14px;font-weight:700;color:var(--ink);margin:24px 0 8px}
+.sub{margin:-12px 0 16px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#cardView .quote{font-size:19px;font-weight:600;line-height:1.6;color:var(--ink);margin:16px 0 4px;text-wrap:pretty}
+#cardView .meta{display:block;margin-bottom:16px;font-variant-numeric:tabular-nums}
+.entryform textarea{margin:0;resize:vertical}
+.entryform .line{margin-top:8px}
+.entryform input{width:7.5em;flex:none;margin:0}
+.entryform .primary{margin-left:auto}
+.timeline{border-left:1px solid var(--line2);margin:0 0 16px 4px;padding-left:16px;display:grid;gap:16px}
+.timeline .entry{position:relative}
+.timeline .entry::before{content:'';position:absolute;left:-20.5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--card);border:1px solid var(--muted)}
+.timeline .entry:first-child::before{background:var(--accent);border-color:var(--accent)}
+.timeline small{font-variant-numeric:tabular-nums}
+.timeline p{margin:2px 0 0;color:var(--ink);white-space:pre-wrap}
+small.empty{display:block;margin:4px 0 12px;line-height:1.6}
+#jq .row{white-space:normal}
+
+/* ── bookshelf */
+#sfil{gap:4px;margin:4px 0 8px}
+#sfil .row{width:auto;flex:none;min-height:32px;padding:6px 12px;font-size:13px;margin:0;font-variant-numeric:tabular-nums}
+#sfil .row.on{background:var(--ink);color:var(--card);border-color:transparent}
+#ssort{margin:4px 0}
+.shead{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 8px;font-size:13px;font-weight:700;color:var(--ink2)}
+.shead button{border:0;background:none;padding:4px 0;font-size:13px;color:var(--accent-ink)}
+.shead button:hover{background:none;text-decoration:underline}
+.sbook{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.sgo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;justify-content:flex-start;text-align:left;border:0;background:none;padding:4px}
+.sgo:hover{background:var(--raised)}
+.sgo .dot{flex:none;width:10px;height:10px;border-radius:50%}
+.sgo .st{display:grid;gap:2px;min-width:0}
+.sgo b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgo small{font-variant-numeric:tabular-nums;line-height:1.5}
+.sact{display:flex;gap:4px;flex:none}
+.sact .row{width:auto;min-height:32px;padding:6px 10px;font-size:13px;margin:0;gap:4px}
+.sact svg{width:16px;height:16px}
+#find{padding:10px 14px;font-size:14px}
+@media (max-width:640px){.sbook{flex-wrap:wrap}.sact{width:100%;justify-content:flex-end}#find{font-size:0;gap:0}}

@@ -16,8 +16,11 @@ Book buildings, interiors and sentence-world props in dist/kit2 are from Kay Lou
 - Restaurant Bits 1.0 (kit2/restaurant) https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0
 - Character Pack: Adventurers 1.0 (kit2/chars, the walking avatar and its animations) https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 
+Archive room furniture and lighting in dist/ph are from Poly Haven, CC0 (dist/ph/LICENSE.txt), 1k glTF: painted_wooden_shelves, Shelf_01, painted_wooden_table, painted_wooden_chair_01, Rockingchair_01, ArmChair_01, desk_lamp_arm_01, Lantern_01, hanging_picture_frame_01, hanging_picture_frame_02, fancy_picture_frame_01, book_encyclopedia_set_01, potted_plant_04, and the HDRI kloofendal_48d_partly_cloudy_puresky (1k). https://polyhaven.com
+
 three.js r128 examples (MIT, dist/THREE-LICENSE.txt), https://github.com/mrdoob/three.js/tree/r128/examples:
 - shaders/FXAAShader.js (NVIDIA FXAA, final anti-aliasing pass in trail.js)
+- loaders/RGBELoader.js with PMREMGenerator (image-based lighting of the archive room, as in webgl_loader_gltf)
 - objects/Sky.js (webgl_shaders_sky, Preetham sky) and objects/Water.js with textures/waternormals.jpg (webgl_shaders_ocean) in dist/assets/examples
 - the sky gradient shader of webgl_lights_hemisphere, the sprite clouds of webgl_points_sprites (textures/sprites snowflake1-3, spark1, disc) and the coloured points of webgl_buffergeometry_points, adapted in dist/dream.js
 
