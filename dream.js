@@ -250,13 +250,13 @@ window.composeBuilding=async function(book){
  const r=seeded(book.t+'|'+(book.a||''))
  const key=conceptOf(book)
  const level=window.bookLevel?window.bookLevel(book.p):0
- const c={hue:HUE[book.design?.hue]||'blue',r,level,grow:[.56,.68,.78,.88,.96,1.06][level]||1}
+ const c={hue:HUE[book.design?.hue]||'blue',r,level,grow:.8}
  const g=new THREE.Group()
  // only the house itself: the book's meaning is carried by its emblem, not by scattered props
  // the recipe builds the concept's whole scene (house + scenery); the diorama sets it on a concept base
  const scratch=new THREE.Group(),main=await (RECIPES[key]||RECIPES.farmhouse)(scratch,c)
- // keep every house in scale with the avatar (4.6 m): tall towers are shrunk to a height cap that still grows by level
- if(main){const cap=[6.5,7.2,8,8.8,9.6,10.5][level]||9,h=main.userData.size.y;if(h>cap){const k=cap/h;main.scale.multiplyScalar(k);main.userData.size.multiplyScalar(k)}}
+ // every house has the same modest height (avatar is 4.6 m); a level makes the diorama around it richer, not the house taller
+ if(main){const cap=6.4,h=main.userData.size.y;if(h>cap){const k=cap/h;main.scale.multiplyScalar(k);main.userData.size.multiplyScalar(k)}}
  const s=main?main.userData.size:new THREE.Vector3(10,10,10)
  let dress=null
  if(window.dressBuilding)dress=await window.dressBuilding(g,book,c,main,s,scratch,key).catch(e=>{console.warn('dress',e);return null})

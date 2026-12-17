@@ -58,7 +58,7 @@ const SIG={
  },
  // 유전자: a slowly turning double helix
  dna(g,o){
-  const h=new THREE.Group(),n=26,H=11,R=1.6,a=toon('#6fb6ff'),b=toon('#ff8a7a'),rung=toon('#efe7d6'),ball=new THREE.SphereGeometry(.42,14,10)
+  const h=new THREE.Group(),n=22,H=7,R=1.4,a=toon('#6fb6ff'),b=toon('#ff8a7a'),rung=toon('#efe7d6'),ball=new THREE.SphereGeometry(.42,14,10)
   for(let i=0;i<n;i++){const t=i/n*Math.PI*4,y=i/n*H
    const p1=mesh(ball,a);p1.position.set(Math.cos(t)*R,y,Math.sin(t)*R);h.add(p1)
    const p2=mesh(ball,b);p2.position.set(Math.cos(t+Math.PI)*R,y,Math.sin(t+Math.PI)*R);h.add(p2)

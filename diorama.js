@@ -264,6 +264,29 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  if(quests.life)for(let i=0;i<4;i++)jobs.push(put(g,'q/'+(i%2?'Flower_3_Group':'Bush_Common_Flowers'),(i<2?-1:1)*(hx*.6+i%2*1.6),hz+1,{w:1.6,y:B}))
  if(quests.catch||L>=5){const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:D.spriteTex('spark1'),color:0xffc84a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(eh*1.4,eh*1.4,1);halo.position.set(right-1.6,B+1+eh*.55,zf);g.add(halo)
   drift(g,{count:W.weakGPU?24:60,w:6,d:6,h:eh+4,y0:B,x:right-1.6,z:zf,sprite:'spark1',size:.9,color:'#ffd56a',add:true,vy:1,sway:.4,twinkle:true,rand:r})}
+ // growth by level: a new book's plot is sparse (scaffolding, a few of the concept's props); every level
+ // brings back more of them and adds flowers, lamps, trees and furniture until the plot is full at Lv.5
+ {const SPACE=['metal','night','asphalt'].includes(ground)
+  const SET=SPACE?{tall:['space/windturbine_low'],mid:['space/cargo_A_stacked','space/cargo_B_stacked','space/solarpanel'],light:'space/lights',small:['space/rock_A','space/cargo_A','space/rocks_B','space/cargo_B']}
+   :{tall:['q/CommonTree_3','q/CommonTree_4','q/Pine_3','q/CommonTree_5'],mid:['halloween/bench','medieval/barrel','medieval/crate_open','medieval/building_well_blue'],light:'halloween/post_lantern',small:['q/Flower_3_Group','q/Flower_4_Group','q/Bush_Common_Flowers','q/Mushroom_Common','q/Fern_1','q/Bush_Common']}
+  const props=scene.children.filter(ch=>ch!==main)
+  const mp=main?main.position:new THREE.Vector3()
+  props.sort((a,b)=>b.position.distanceTo(mp)-a.position.distanceTo(mp))
+  const keep=Math.ceil(props.length*[.35,.5,.65,.8,1,1][L]);props.slice(0,props.length-keep).forEach(ch=>{ch.visible=false})
+  g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),boxes=[]
+  // solid things only: particles, sprites and wide ground decals would otherwise cover the whole plot
+  scene.children.forEach(ch=>{if(!ch.visible)return;const b=new THREE.Box3();ch.updateMatrixWorld(true);ch.traverse(o=>{if(o.isMesh&&!o.isPoints&&!o.isSprite&&o.visible)b.union(new THREE.Box3().setFromObject(o))})
+   if(b.isEmpty())return;b.applyMatrix4(inv);const sz=b.getSize(new THREE.Vector3());if(sz.x*sz.z>110||sz.y<.25)return;b.expandByScalar(.9);boxes.push(b)})
+  const sigSpot=window.bookSignature?new THREE.Vector2(-(hx+5.2),-Math.min(hz*.4,3)):null
+  const lo=edgeL+(seaStrip?seaStrip+1:0)+1.6,hi=edgeR-1.6,zb=edgeB+1.6,zfr=front-.8,slots=[]
+  for(let x=lo;x<=hi;x+=2.3){slots.push([x,zb]);slots.push([x,zb+2.4])}
+  for(let z=zb+4.6;z<=zfr;z+=2.3){slots.push([lo,z]);slots.push([hi,z]);slots.push([lo+2.4,z]);slots.push([hi-2.4,z])}
+  const free=slots.filter(([x,z])=>!boxes.some(b=>x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z)&&!(sigSpot&&Math.hypot(x-sigSpot.x,z-sigSpot.y)<4.6))
+  for(let i=free.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[free[i],free[j]]=[free[j],free[i]]}
+  const used=[],take=need=>{const k=free.findIndex(([x,z])=>used.every(([u,v])=>Math.hypot(x-u,z-v)>need));if(k<0)return null;const p=free.splice(k,1)[0];used.push(p);return p}
+  const plan=[['tall',[0,0,0,2,3,4][L],3.2,{h:6.2}],['mid',[0,0,1,2,3,3][L],2.4,{w:2.2}],['light',[0,0,2,2,3,4][L],2.2,{h:3.4,glow:0xffb54a}],['small',[0,3,4,6,7,9][L],1.7,{w:1.7}]]
+  for(const [kind,n,gap,opt] of plan)for(let i=0;i<n;i++){const p=take(gap);if(!p)break;const list=SET[kind],name=Array.isArray(list)?list[Math.floor(r()*list.length)]:list
+   jobs.push(put(g,name,p[0],p[1],{...opt,y:B,ry:r()*Math.PI*2}).catch(()=>null))}}
  // the book's own signature piece, chosen from what it is about; clear the concept props from its spot first
  if(window.bookSignature){const o={B,cx,cz,top:s.y,sideX:-(hx+5.2),backZ:-Math.min(hz*.4,3),seaX:seaStrip?edgeL+seaStrip*.42:null}
   const id=window.signatureOf(book),spot=new THREE.Vector3(o.sideX,0,o.backZ),local=['dna','egg','rose','books'].includes(id)
