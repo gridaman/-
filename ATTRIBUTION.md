@@ -38,3 +38,6 @@ https://github.com/mrdoob/three.js/blob/r170/examples/webgl_geometry_terrain.htm
 
 ## Poly Haven — book emblems (CC0)
 The giant objects beside each book's house, in its archive room and in sentence worlds, from https://polyhaven.com (CC0 1.0): vintage_suitcase, seadogs_compass, magnifying_glass_01, chemistry_set, vintage_pocket_watch, vintage_grandfather_clock_01, strawberry_chocolate_cake, marble_bust_01, Ukulele_01, Camera_01, vintage_oil_lamp, spinning_wheel_01, lambis_shell, bronze_whale_statue, vintage_binocular, postcard_set_01, lightbulb_01, classic_laptop, alarm_clock_01, kite_shield, horse_statue_01, tea_set_01, watering_can_metal_01, lion_head, rubber_duck_toy, concrete_cat_statue, carved_wooden_elephant, filmstrip_projector_8mm, standing_chalkboard_01. Files in `dist/ph/`.
+
+## three.js RoomEnvironment (MIT)
+`dist/assets/examples/environments/RoomEnvironment.js` from three.js r128 (MIT), used for the village's image-based lighting as in the three.js glTF examples.

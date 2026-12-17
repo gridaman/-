@@ -89,7 +89,40 @@ if(reset||jump)trail.home(ordered.indexOf(jump))
 $('angle').lastChild.textContent=trail.viewName()
 }
 window.openVolume=b=>askDoor(b)
-window.onFrame=(b,i)=>i===-2?journal(b):i<0?feed('',b):detail(b,i)
+// Reading quests: small prompts that open as the book's level rises, so reading becomes something you do,
+// not only something you record. Answers are kept on the book (b.quests) and in its journal.
+const QUESTS=[
+ {id:'first',lv:0,title:'첫인상',ask:'이 책을 펼친 이유, 또는 첫 장을 읽은 느낌을 한 줄로 남겨요.'},
+ {id:'person',lv:1,title:'인물 수첩',ask:'가장 마음이 쓰이는 인물(또는 저자의 목소리)과 그 이유를 적어요. 인물 수첩에도 함께 남아요.'},
+ {id:'question',lv:2,title:'질문 하나',ask:'읽다가 생긴 질문 하나를 적어 두세요. 다 읽은 뒤 스스로 답하게 돼요.'},
+ {id:'against',lv:3,title:'반대편에 서기',ask:'동의하기 어렵거나 불편했던 대목과, 왜 그렇게 느꼈는지 적어요.'},
+ {id:'life',lv:4,title:'내 삶에 비추기',ask:'이 책이 떠올리게 한 나의 경험이나 사람을 적어요.'},
+ {id:'catch',lv:5,title:'건진 것 한 줄',ask:'줄거리를 다시 보기 전에, 이 책에서 내가 건진 것을 먼저 한 줄로 떠올려 적어요.'}
+]
+window.readingQuests=QUESTS
+function questsOf(b){return b.quests||(b.quests={})}
+function questState(b){const L=window.bookLevel?.(b.p)??0,q=questsOf(b);return QUESTS.map(x=>({...x,done:!!q[x.id],open:L>=x.lv,ans:q[x.id]}))}
+window.questState=questState
+function quests(b){
+ const st=questState(b),n=st.filter(x=>x.done).length
+ show('읽기 퀘스트',`<p class=sub>『${esc(b.t)}』 · ${n} / ${QUESTS.length} 완료 · 레벨이 오르면 새 퀘스트가 열려요</p><div class=quests id=qlist></div><h3>인물 수첩</h3><div id=plist></div>`)
+ st.forEach(x=>{const d=document.createElement('div');d.className='quest'+(x.done?' done':'')+(x.open?'':' locked')
+  d.innerHTML='<div class=qhead><b></b><small></small></div><p></p>';d.querySelector('b').textContent=x.title;d.querySelector('small').textContent=x.done?fmtDay(x.ans.at)+(x.ans.page?' · '+x.ans.page+'쪽':''):x.open?'열림':'Lv.'+x.lv+'에 열려요'
+  d.querySelector('p').textContent=x.done?x.ans.text:x.ask
+  if(x.id==='catch'&&x.open&&questsOf(b).question){const qq=document.createElement('small');qq.className='qback';qq.textContent='처음 남긴 질문: '+questsOf(b).question.text;d.append(qq)}
+  if(x.open&&!x.done)entryForm(d,x.id==='catch'&&questsOf(b).question?'그 질문에 지금 답하며, 건진 것 한 줄':x.ask,(t,pg)=>{
+   questsOf(b)[x.id]={at:Date.now(),text:t,page:pg}
+   if(x.id==='person'){const name=t.split(/[ ,:·\-—(]/)[0].slice(0,12);b.people=[{name,note:t,at:Date.now()},...(b.people||[])]}
+   b.log=[{at:Date.now(),text:'['+x.title+'] '+t,page:pg,quest:x.id},...(b.log||[])];touch(b);markDay();refresh();window.refreshRoomBoard?.(b)
+   const done=QUESTS.filter(q=>questsOf(b)[q.id]).length;toast(x.title+' 퀘스트 완료 · '+done+' / '+QUESTS.length);quests(b)},pageOf(b))
+  $('qlist').append(d)})
+ const pl=$('plist'),people=b.people||[]
+ if(!people.length){const e=document.createElement('small');e.className='empty';e.textContent='헷갈리는 인물을 이름과 한 줄로 적어 두면, 읽다가 바로 찾아볼 수 있어요.';pl.append(e)}
+ people.forEach((p,k)=>{const d=document.createElement('div');d.className='entry person';d.innerHTML='<small></small><p></p><button class=x aria-label="지우기">지우기</button>';d.firstChild.textContent=p.name;d.children[1].textContent=p.note;d.lastChild.onclick=()=>{b.people.splice(k,1);touch(b);refresh();window.refreshRoomBoard?.(b);quests(b)};pl.append(d)})
+ const f=document.createElement('div');f.className='line pform';f.innerHTML='<input placeholder="인물 이름"><input placeholder="한 줄 설명"><button class=primary>추가</button>'
+ const [nm,nt,bt]=f.children;bt.onclick=()=>{if(!nm.value.trim())return nm.focus();b.people=[{name:nm.value.trim(),note:nt.value.trim(),at:Date.now()},...(b.people||[])];touch(b);refresh();window.refreshRoomBoard?.(b);quests(b)};pl.append(f)
+}
+window.onFrame=(b,i)=>i===-3?quests(b):i===-2?journal(b):i<0?feed('',b):detail(b,i)
 function loadTrail(){village(null,true)}
 // AI reads each book once to choose its building and surroundings
 async function readBooks(){
@@ -131,7 +164,7 @@ async function goRoom(b,from=null,opening=false){
  const info=await window.enterRoom(b,{fromFrame:from})
  if(opening){const f=$('fade');f.classList.remove('on');setTimeout(()=>f.hidden=true,500)}
  $('story').hidden=false;$('titleBtn').textContent=b.t+' · '+info.name;$('titleBtn').onclick=()=>edit(b)
- $('storyText').textContent='액자를 누르면 그 문장의 감상 기록이, 책상을 누르면 이 책의 감상 일지가 열려요'
+ $('storyText').textContent='액자를 누르면 그 문장의 감상 기록이, 책상은 감상 일지, 칠판은 읽기 퀘스트예요'
  $('storyText').onclick=()=>journal(b)
  $('page').textContent='기록 보관실 · 문장 '+b.q.length+'개 · 감상 '+((b.log||[]).length+b.q.reduce((n,q)=>n+(cardOf(b,q).log||[]).length,0))+'편'
  $('chips').replaceChildren();$('prev').hidden=$('next').hidden=true
@@ -185,6 +218,8 @@ $('menu').onclick=()=>{
  }
  ico(row('독서 진도 기록',()=>{show('어떤 책을 기록할까요?');books.forEach(b=>ico(row(b.t+' · '+pageText(b)+' · Lv.'+(window.bookLevel?.(b.p)??0),()=>progress(b)),null,b.c))}),ChartNoAxesColumn)
  ico(row('아바타 바꾸기',avatarPicker),UserRound)
+ ico(row('마을 배경 · '+((window.villageThemes||[]).find(t=>t.key===window.villageTheme?.())?.name||''),()=>{show('마을 배경','<p class=sub>책의 건물이 잘 보이도록 바닥과 하늘을 골라요.</p><div class=themes id=themes></div>')
+  ;(window.villageThemes||[]).forEach(t=>{const b=document.createElement('button');b.className='theme'+(window.villageTheme()===t.key?' on':'');b.dataset.k=t.key;b.innerHTML='<i></i><span></span>';b.lastChild.textContent=t.name;b.onclick=()=>{window.villageTheme(t.key);$('modal').close();toast('마을 배경을 '+t.name+'(으)로 바꿨어요')};$('themes').append(b)})}),MapIcon)
  ico(row('마을 처음 위치로',()=>{$('modal').close();loadTrail()}),Undo2)
 }
 setTimeout(()=>$('hint').hidden=true,5500)
@@ -212,7 +247,7 @@ $('close').onclick=()=>$('modal').close()
 function ico(e,icon,dot){if(icon)e.prepend(createElement(icon));else if(dot){const d=document.createElement('span');d.className='dot';d.style.background=dot;e.prepend(d)}return e}
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
 function avatarPicker(){show('아바타 바꾸기','<div class=avatars id=avs></div><p style="font-size:12px;color:var(--muted)">캐릭터 KayKit Adventurers (CC0)</p>');(window.avatars?.()||[]).forEach(a=>{const e=document.createElement('button');e.className=a.on?'on':'';e.innerHTML='<b></b><small></small>';e.querySelector('b').textContent=a.name;e.querySelector('small').textContent=a.note;e.onclick=()=>{window.setAvatar(a.key);$('modal').close();toast(a.name+'(으)로 바꿨어요')};$('avs').append(e)})}
-$('info').onclick=()=>show('책마을 산책법','<p>책은 장르마다 색이 다른 구역에 모여 있어요. 지도 버튼을 누르면 구역마다 하나의 섬으로 그려진 마을 지도가 열려요. 섬이나 집을 누르면 그곳으로 가요.</p><p>문장 세계에는 문장이 직접 말한 것만 나타나요. 찻잔, 편지, 탁자처럼 문장 속 물건은 그대로 놓이고, 비·밤·바다 같은 말은 풍경이 돼요.</p><p>진도를 기록할 때 덮으며 한 줄을 남겨 두면, 사흘 넘게 쉬었다 다시 찾을 때 \'지난 이야기\'로 내가 남긴 기록을 보여 드려요. 기록이 쌓이면 완독 예상일도 알려 드려요.</p><p>집 옆의 커다란 물건은 그 책을 상징해요. 진도를 기록하면 Lv.0부터 Lv.5까지 오르며 물건이 커지고, 완독하면 금빛으로 빛나요.</p><p>건물 안은 그 책의 기록 보관실이에요. 벽의 액자에는 남긴 문장이 걸려 있고, 액자를 누르면 그 문장에 날짜와 쪽수를 붙여 감상을 덧붙일 수 있어요. 다시 읽을 때마다 적으면 생각이 바뀐 흔적이 시간순으로 쌓여요. 책상에 놓인 감상 일지에는 책 전체에 대한 생각을 남겨요.</p><p>내 서재에서 책을 검색하고 읽는 중·완독으로 나눠 보거나 구역별로 찾아 바로 그 건물로 갈 수 있어요.</p><p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물 문 앞에 서거나 건물을 누르면 “문 안으로 들어갈까요?”가 떠요. 들어가면 책의 내용으로 꾸민 방이 있고, 벽에는 남긴 문장이 액자로 걸려 있어요.</p><p>액자를 누르면 AI가 그 문장의 맥락과 분위기(장소·시간·날씨·계절·감정·속도)를 읽어 문장마다 다른 세계를 만들어요. AI는 브라우저 안에서만 실행되고 문장은 어디에도 전송되지 않아요.</p><p>책을 추가하면 AI가 제목·소개·주제어를 읽어 건물의 콘셉트를 정해요. 표지 색은 깃발과 지붕 계열을, 독서 진도는 건물 높이를 정해요.</p><p>마을 The Wild Between · 하늘·바다·스프라이트 three.js 예제 · 건축·가구 KayKit · 식물 Quaternius · 문장 AI multilingual-e5-small</p>')
+$('info').onclick=()=>show('책마을 산책법','<p>책은 장르마다 색이 다른 구역에 모여 있어요. 구역마다 바닥 색과 낮은 울타리가 달라서, 들어서면 위쪽에 구역 이름이 떠요. 지도 버튼을 누르면 마을 전체가 한 섬으로 그려지고, 구역이나 건물을 누르면 그곳으로 가요. 메뉴의 마을 배경에서 마을 광장, 파스텔 정원, 풀밭 중에 고를 수 있어요.</p><p>건물 안의 칠판은 읽기 퀘스트예요. 레벨이 오를 때마다 첫인상, 인물 수첩, 질문 하나, 반대편에 서기, 내 삶에 비추기, 건진 것 한 줄이 차례로 열려요.</p><p>문장 세계에는 문장이 직접 말한 것만 나타나요. 찻잔, 편지, 탁자처럼 문장 속 물건은 그대로 놓이고, 비·밤·바다 같은 말은 풍경이 돼요.</p><p>진도를 기록할 때 덮으며 한 줄을 남겨 두면, 사흘 넘게 쉬었다 다시 찾을 때 \'지난 이야기\'로 내가 남긴 기록을 보여 드려요. 기록이 쌓이면 완독 예상일도 알려 드려요.</p><p>집 옆의 커다란 물건은 그 책을 상징해요. 진도를 기록하면 Lv.0부터 Lv.5까지 오르며 물건이 커지고, 완독하면 금빛으로 빛나요.</p><p>건물 안은 그 책의 기록 보관실이에요. 벽의 액자에는 남긴 문장이 걸려 있고, 액자를 누르면 그 문장에 날짜와 쪽수를 붙여 감상을 덧붙일 수 있어요. 다시 읽을 때마다 적으면 생각이 바뀐 흔적이 시간순으로 쌓여요. 책상에 놓인 감상 일지에는 책 전체에 대한 생각을 남겨요.</p><p>내 서재에서 책을 검색하고 읽는 중·완독으로 나눠 보거나 구역별로 찾아 바로 그 건물로 갈 수 있어요.</p><p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물 문 앞에 서거나 건물을 누르면 “문 안으로 들어갈까요?”가 떠요. 들어가면 책의 내용으로 꾸민 방이 있고, 벽에는 남긴 문장이 액자로 걸려 있어요.</p><p>액자를 누르면 AI가 그 문장의 맥락과 분위기(장소·시간·날씨·계절·감정·속도)를 읽어 문장마다 다른 세계를 만들어요. AI는 브라우저 안에서만 실행되고 문장은 어디에도 전송되지 않아요.</p><p>책을 추가하면 AI가 제목·소개·주제어를 읽어 건물의 콘셉트를 정해요. 표지 색은 깃발과 지붕 계열을, 독서 진도는 건물 높이를 정해요.</p><p>마을 The Wild Between · 하늘·바다·스프라이트 three.js 예제 · 건축·가구 KayKit · 식물 Quaternius · 문장 AI multilingual-e5-small</p>')
 $('shelf').onclick=()=>shelf()
 // bookshelf: search, status filter, sort, grouped by district (genre); jump straight to a building or into its archive
 const shelfView={f:'all',sort:'recent',q:''}
@@ -250,56 +285,65 @@ function shelf(){
  draw()
 }
 {const fb=document.createElement('button');fb.id='find';fb.setAttribute('aria-label','내 서재');fb.append(createElement(Search),'서재');fb.onclick=()=>shelf();$('add').before(fb)}
-// village map: every genre district is an island on a night-blue sea, every book a little house on it.
-// Drag to move, wheel or pinch to zoom, click an island or a house to travel there.
+// village map: one tidy island, each genre district a plot on it, each book a small building with a name tag.
+// Drag to move, wheel to zoom, click a plot or a building to travel there.
 function villageMap(){
- const W=window.__wild,D=W?.districts?.()||[],labels=W?.labels?.()||[]
+ const W=window.__wild,D=W?.districts?.()||[]
  if(!D.length)return toast('마을을 불러오는 중이에요')
- const VW=1200,VH=780,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+ const VW=1200,VH=820,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
  svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`)
  const el=(t,a,p=svg)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e}
- const rnd=seed=>{let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909))>>>0)/4294967296}
- const shade=(hex,k)=>{const c=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return '#'+[c>>16,c>>8&255,c&255].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')}
- const blob=(cx,cy,rx,ry,r)=>{const n=14,pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=.82+r()*.32;pts.push([cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k])}
-  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let d='M'+mid(pts[n-1],pts[0]).map(v=>v.toFixed(1)).join(' ')
-  for(let i=0;i<n;i++){const p=pts[i],m=mid(p,pts[(i+1)%n]);d+=` Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`}return d+'Z'}
- const world=el('g',{});const sea=el('g',{class:'sea'},world)
- const sr=rnd('sea');for(let i=0;i<46;i++){const x=sr()*VW,y=sr()*VH;el('path',{d:`M${x} ${y} q6 -5 12 0 t12 0`,class:'wave'},sea)}
- // islands, laid out like a map rather than in a line
- const SLOTS=[[290,240],[640,370],[970,230],[330,590],[930,580],[640,120],[620,650],[120,420],[1090,420],[470,430]]
- const isl=D.map((d,i)=>{const n=d.books.length,r=rnd(d.g),[x,y]=SLOTS[i%SLOTS.length];return {d,n,r,x,y,rx:120+Math.sqrt(n)*34,ry:88+Math.sqrt(n)*26}})
- for(let i=1;i<isl.length;i++){const a=isl[i-1],b=isl[i];el('path',{d:`M${a.x} ${a.y} Q${(a.x+b.x)/2+40} ${(a.y+b.y)/2-60} ${b.x} ${b.y}`,class:'ferry'},sea)}
- const p=W.player.position,here=D.find(d=>p.z<=d.z0&&p.z>=d.z1)||D.reduce((m,d)=>Math.abs((d.z0+d.z1)/2-p.z)<Math.abs((m.z0+m.z1)/2-p.z)?d:m)
+ const tone=(hex,k)=>{const c=parseInt(hex.slice(1),16),m=v=>Math.round(k<1?v*k:v+(255-v)*(k-1));return '#'+[c>>16,c>>8&255,c&255].map(v=>Math.max(0,Math.min(255,m(v))).toString(16).padStart(2,'0')).join('')}
+ const textW=(t,px)=>Array.from(t).reduce((s,ch)=>s+(/[ㄱ-힝]/.test(ch)?px*.98:px*.56),0)
+ // grid of plots
+ const n=D.length,cols=n<=2?n:n<=4?2:3,rows=Math.ceil(n/cols),gap=46,X0=150,Y0=150,AW=900,AH=500
+ const pw=(AW-gap*(cols-1))/cols,ph=Math.min(280,(AH-gap*(rows-1))/rows),top=Y0+(AH-(ph*rows+gap*(rows-1)))/2
+ const plots=D.map((d,i)=>{const c=i%cols,r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),off=(cols-inRow)*(pw+gap)/2;return {d,x:X0+off+c*(pw+gap),y:top+r*(ph+gap),w:pw,h:ph}})
+ const minX=Math.min(...plots.map(p=>p.x))-70,maxX=Math.max(...plots.map(p=>p.x+p.w))+70,minY=Math.min(...plots.map(p=>p.y))-80,maxY=Math.max(...plots.map(p=>p.y+p.h))+60
+ const world=el('g',{})
+ // island: earth side, grass top, a lighter rim
+ const isl=`M${minX+80} ${minY} H${maxX-80} Q${maxX} ${minY} ${maxX} ${minY+80} V${maxY-80} Q${maxX} ${maxY} ${maxX-80} ${maxY} H${minX+80} Q${minX} ${maxY} ${minX} ${maxY-80} V${minY+80} Q${minX} ${minY} ${minX+80} ${minY}Z`
+ el('path',{d:isl,class:'earth',transform:'translate(0 34)'},world)
+ el('path',{d:isl,class:'cliff',transform:'translate(0 14)'},world)
+ el('path',{d:isl,class:'grass'},world)
+ // roads along the gaps and round the plots
+ const roads=el('g',{class:'roads'},world)
+ el('rect',{x:minX+34,y:minY+40,width:maxX-minX-68,height:maxY-minY-74,rx:58},roads)
+ for(let c=1;c<cols;c++){const x=X0+c*(pw+gap)-gap/2;el('line',{x1:x,y1:minY+40,x2:x,y2:maxY-34},roads)}
+ for(let r=1;r<rows;r++){const y=top+r*(ph+gap)-gap/2;el('line',{x1:minX+34,y1:y,x2:maxX-34,y2:y},roads)}
+ // a few tidy trees on the rim
+ const tr=[];for(let x=minX+60;x<maxX-40;x+=92)tr.push([x,minY+18],[x+46,maxY-14]);for(let y=minY+110;y<maxY-60;y+=96)tr.push([minX+14,y],[maxX-14,y+40])
+ tr.forEach(([x,y],k)=>{const g=el('g',{class:'tree',transform:`translate(${x} ${y})`},world);el('ellipse',{cx:0,cy:12,rx:11,ry:4,class:'shade'},g);el('rect',{x:-2,y:0,width:4,height:11,class:'trunk'},g);el('circle',{cx:0,cy:-4,r:k%3?11:13,class:k%2?'leaf2':'leaf'},g)})
+ const p=W.player.position,here=D.find(d=>p.z<=d.z0&&p.z>=d.z1)
  let dragged=false
- for(const s of isl){const info=window.genreInfo?.(s.d.g)||{name:s.d.g,color:'#888'},col=info.color,g=el('g',{class:'island'},world)
-  g.onclick=()=>{if(!dragged){close();village(s.d.books[0])}}
-  const shape=blob(s.x,s.y,s.rx,s.ry,s.r)
-  el('path',{d:shape,class:'shadow',transform:'translate(0 12)'},g)
-  el('path',{d:shape,fill:col,class:'land'},g)
-  el('path',{d:blob(s.x,s.y,s.rx*1.1,s.ry*1.12,rnd(s.d.g+'shore')),class:'shore'},g)
-  // a few trees in the island's own darker colour
-  for(let t=0;t<6;t++){const a=s.r()*6.28,k=.55+s.r()*.3,tx=s.x+Math.cos(a)*s.rx*k,ty=s.y+Math.sin(a)*s.ry*k
-   el('rect',{x:tx-1.5,y:ty,width:3,height:9,fill:shade(col,.45)},g);el('circle',{cx:tx,cy:ty-2,r:7+s.r()*4,fill:shade(col,.72)},g)}
-  const books=s.d.books
-  books.forEach((b,k)=>{const n=books.length,a=k*2.4+.6,rr=n===1?0:Math.sqrt((k+.6)/n)*.62,hx=s.x+Math.cos(a)*s.rx*rr,hy=s.y+Math.sin(a)*s.ry*rr-8
-   const lv=window.bookLevel?.(b.p)??0,h=el('g',{class:'house',transform:`translate(${hx.toFixed(1)} ${hy.toFixed(1)}) scale(1.4)`},g)
+ for(const pl of plots){const info=window.genreInfo?.(pl.d.g)||{name:pl.d.g,color:'#888'},col=info.color,g=el('g',{class:'plot'},world)
+  g.onclick=()=>{if(!dragged){close();village(pl.d.books[0])}}
+  el('rect',{x:pl.x,y:pl.y,width:pl.w,height:pl.h,rx:26,fill:tone(col,1.62),stroke:tone(col,.92),'stroke-width':3},g)
+  // district name tag
+  const nm=info.name,tw=textW(nm,17)+30,tag=el('g',{transform:`translate(${pl.x+18} ${pl.y-16})`},g)
+  el('rect',{width:tw,height:32,rx:16,fill:col},tag);const tt=el('text',{x:tw/2,y:21,class:'ptag'},tag);tt.textContent=nm
+  const ct=el('text',{x:pl.x+pl.w-18,y:pl.y+26,class:'pcount'},g);ct.textContent=pl.d.books.length+'권'
+  if(pl.d===here){const me=el('g',{class:'me',transform:`translate(${pl.x+pl.w-30} ${pl.y+pl.h-22})`},g);el('circle',{r:13},me);const mt=el('text',{y:4.5},me);mt.textContent='나'}
+  // buildings
+  const bs=pl.d.books,k=bs.length,bc=Math.min(k,3),br=Math.ceil(k/bc),cw=pl.w/bc,rh=(pl.h-40)/br
+  bs.forEach((b,i)=>{const cx=pl.x+cw*(i%bc+.5),cy=pl.y+48+rh*(Math.floor(i/bc)+.5)+14,lv=window.bookLevel?.(b.p)??0,c=b.c||col,s=Math.min(1.15,rh/120+.25)
+   const h=el('g',{class:'bld',transform:`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${s.toFixed(2)})`},g)
    h.onclick=e=>{e.stopPropagation();if(!dragged){close();village(b)}}
-   el('ellipse',{cx:0,cy:13,rx:20,ry:5,fill:'rgba(0,0,0,.18)'},h)
-   el('rect',{x:-15,y:-9,width:30,height:22,rx:3,fill:'#fdf6ea',class:'ink'},h)
-   el('path',{d:'M-20 -7 L0 -27 L20 -7Z',fill:b.c||col,class:'ink'},h)
-   el('rect',{x:-4,y:2,width:8,height:11,rx:1.5,fill:shade(b.c||col,.6)},h)
-   el('rect',{x:-12,y:-4,width:6,height:6,fill:'#ffd84a',class:'win'},h);el('rect',{x:6,y:-4,width:6,height:6,fill:'#ffd84a',class:'win'},h)
-   const badge=el('g',{transform:'translate(18 -24)'},h);el('circle',{r:10,fill:lv>=5?'#ffd84a':'#fff',class:'ink'},badge);const lt=el('text',{y:4,class:'lv'},badge);lt.textContent=lv
-   const t=el('text',{y:31,class:'title'},h);t.textContent=b.t
-   const e2=el('text',{y:45,class:'em'},h);e2.textContent=(window.emblemOf?.(b).label||'')+' · '+pageText(b)})
-  const nm=el('text',{x:s.x,y:s.y+s.ry*1.02+30,class:'iname'},g);nm.textContent=info.name
-  const ct=el('text',{x:s.x,y:s.y+s.ry*1.02+50,class:'icount'},g);ct.textContent=books.length+'권'
-  if(s.d===here){const me=el('g',{class:'me',transform:`translate(${s.x-s.rx*.72} ${s.y-s.ry*.55})`},g);el('path',{d:'M0 0 C-12 -14 -12 -30 0 -30 C12 -30 12 -14 0 0Z'},me);const mt=el('text',{y:-15},me);mt.textContent='나'}
+   el('ellipse',{cx:4,cy:26,rx:34,ry:7,class:'shade'},h)
+   // flat isometric house: front, side, roof
+   el('path',{d:'M-22 -6 H14 V24 H-22Z',fill:'#fbf4e8'},h)
+   el('path',{d:'M14 -6 L26 -14 V16 L14 24Z',fill:'#e4d6c2'},h)
+   el('path',{d:'M-27 -4 L-4 -28 L19 -4Z',fill:c},h)
+   el('path',{d:'M-4 -28 L8 -36 L31 -12 L19 -4Z',fill:tone(c,.72)},h)
+   el('rect',{x:-8,y:8,width:9,height:16,rx:2,fill:tone(c,.6)},h)
+   el('rect',{x:-18,y:2,width:7,height:7,rx:1.5,class:'win'},h);el('rect',{x:4,y:2,width:7,height:7,rx:1.5,class:'win'},h)
+   if(lv>=5){const st=el('path',{d:'M36 -30 l3 6 6 1 -4.5 4 1 6.5 -5.5 -3 -5.5 3 1 -6.5 -4.5 -4 6 -1z',class:'star'},h)}
+   // name tag with pointer
+   const label=b.t.length>9?b.t.slice(0,9)+'…':b.t,sub='Lv.'+lv+' · '+(window.emblemOf?.(b).label||''),lw=Math.max(textW(label,14),textW(sub,11))+24,ty=-62
+   const t=el('g',{class:'tag',transform:`translate(0 ${ty})`},h)
+   el('rect',{x:-lw/2,y:-22,width:lw,height:40,rx:10},t);el('path',{d:'M-6 18 L0 25 L6 18Z'},t)
+   const t1=el('text',{y:-5,class:'t1'},t);t1.textContent=label;const t2=el('text',{y:11,class:'t2'},t);t2.textContent=sub})
  }
- // little boats and a compass, like a hand-drawn map
- const br=rnd('boats');for(let i=0;i<5;i++){const x=80+br()*(VW-160),y=60+br()*(VH-120);if(isl.some(s=>Math.hypot((x-s.x)/s.rx,(y-s.y)/s.ry)<1.4))continue
-  const b=el('g',{class:'boat',transform:`translate(${x} ${y})`},sea);el('path',{d:'M-16 0 L16 0 L11 8 L-11 8Z',fill:['#ff5a4f','#fdf6ea','#4fb3a4'][i%3]},b);el('path',{d:'M0 -2 L0 -26 L14 -4Z',fill:'#fdf6ea'},b)}
- const cp=el('g',{class:'compass',transform:`translate(${VW-70} ${VH-70})`},sea);el('path',{d:'M0 -30 L7 -7 L30 0 L7 7 L0 30 L-7 7 L-30 0 L-7 -7Z'},cp);const N=el('text',{y:-36},cp);N.textContent='N'
  // drag to move, wheel to zoom
  let vb={x:0,y:0,w:VW,h:VH};const setVB=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)
  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),k=Math.exp(e.deltaY*.0015),nw=Math.min(VW*1.2,Math.max(VW*.35,vb.w*k)),f=nw/vb.w
@@ -308,7 +352,7 @@ function villageMap(){
  svg.onpointermove=e=>{if(!start)return;const r=svg.getBoundingClientRect(),dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>5)dragged=true;if(!dragged)return
   vb.x=start.vb.x-dx/r.width*vb.w;vb.y=start.vb.y-dy/r.height*vb.h;setVB()}
  svg.onpointerup=svg.onpointerleave=()=>{start=null;setTimeout(()=>dragged=false,0)}
- const box=document.createElement('div');box.id='map';box.innerHTML='<header><b>책마을 지도</b><span>섬을 누르면 그 구역으로, 집을 누르면 그 책으로 가요 · 끌어서 이동, 휠로 확대</span><button aria-label="닫기">닫기</button></header>'
+ const box=document.createElement('div');box.id='map';box.innerHTML='<header><b>책마을 지도</b><span>구역이나 건물을 누르면 그곳으로 가요</span><button aria-label="닫기">닫기</button></header>'
  box.append(svg);document.body.append(box);stop()
  function close(){box.remove();removeEventListener('keydown',esc,true)}
  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};addEventListener('keydown',esc,true)
