@@ -217,7 +217,10 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  if(ST.round&&!seaStrip){const d=Math.max(Wd,Dd);Wd=Dd=d;rad=d/2-.01}
  scene.position.y=B;g.add(scene)
  // base: concept material on the sides, a painted top
- const base=slab(Wd,Dd,B+5.5,rad,ST.side,-5.5);base.position.set(cx,0,cz);g.add(base)
+ // the plot is framed: sides in its district's colour and a bright off-white lip, so it reads apart from the ground
+ const zcol=window.genreInfo?.(book.g)?.color||ST.side,side=new THREE.Color(zcol).lerp(new THREE.Color(0x15161a),.35).getStyle()
+ const base=slab(Wd,Dd,B+5.5,rad,side,-5.5);base.position.set(cx,0,cz);g.add(base)
+ const lip=slab(Wd+1.1,Dd+1.1,.42,Math.min(rad+.55,(Math.min(Wd,Dd)+1.1)/2-.01),zcol,B-.5);lip.userData.plinth=false;lip.position.set(cx,0,cz);lip.material=new THREE.MeshStandardMaterial({color:new THREE.Color('#f4f1ea').convertSRGBToLinear(),roughness:.4,emissive:new THREE.Color('#f4f1ea').convertSRGBToLinear(),emissiveIntensity:.18});g.add(lip)
  const fy=(front-(cz-Dd/2))
  SEA_W=seaStrip;const top=decal(Wd,Dd,rad,B+.17,(x,px,cw,ch)=>paintGround(ground,x,px,cw,ch,fy*px,col),ST.round?28:36);top.position.set(cx,top.position.y,cz);g.add(top)
  if(L===0)jobs.push(put(scene,'medieval/building_scaffolding',0,-1,{w:s.x*1.15,h:s.y*1.05}))
@@ -290,7 +293,8 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
  if(window.bookSignature){const o={B,cx,cz,top:s.y,sideX:-(hx+5.2),backZ:-Math.min(hz*.4,3),seaX:seaStrip?edgeL+seaStrip*.42:null}
   const id=window.signatureOf(book),spot=new THREE.Vector3(o.sideX,0,o.backZ),local=['dna','egg','rose','books'].includes(id)
   if(local){scene.updateMatrixWorld(true);[...scene.children].forEach(ch=>{if(ch===main)return;const b=new THREE.Box3().setFromObject(ch);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3());if(Math.hypot(c.x-spot.x,c.z-spot.z)<4.2)scene.remove(ch)})}
-  window.bookSignature(g,book,o)}
+  // the book's piece is the hero of the plot: drawn larger than the house beside it
+  const before=g.children.length;window.bookSignature(g,book,o);if(local)g.children.slice(before).forEach(ch=>{ch.scale.multiplyScalar(1.35)})}
  g.userData.anim=(dt,t)=>{const n=W.env?.night?.value||0;glowMats.forEach(m=>{if(m.emissive)m.emissiveIntensity=.45+n*1.2;else if(m.color)m.color.setScalar(.85+n*.3)})}
  await Promise.all(jobs.map(j=>Promise.resolve(j).catch(()=>null)))
  // physically based finish: the house and props pick up soft reflections from the sky instead of reading as clay
