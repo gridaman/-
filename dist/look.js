@@ -96,11 +96,16 @@ function banner(d){
  const info=window.genreInfo?.(d.g)||{name:d.g,color:'#888'}
  let b=document.getElementById('zoneBanner')
  if(!b){b=document.createElement('div');b.id='zoneBanner';b.setAttribute('role','status');document.body.append(b)}
- b.innerHTML='<i></i><b></b><span></span>'
- b.querySelector('i').style.background=info.color;b.querySelector('b').textContent=info.name
+ // corner counter (01 / 05 · district) and a tick ruler on the left, one tick per district
+ const D=W.districts?.()||[],k=Math.max(0,D.indexOf(d)),pad=n=>String(n).padStart(2,'0')
+ b.innerHTML='<i></i><small></small><b></b><span></span>'
+ b.querySelector('i').style.background=info.color;b.querySelector('small').textContent=pad(k+1)+' / '+pad(D.length);b.querySelector('b').textContent=info.name
  b.querySelector('span').textContent=d.books.length+'권 · '+d.books.map(x=>x.t).slice(0,3).join(', ')+(d.books.length>3?' 외':'')
  b.classList.remove('show');void b.offsetWidth;b.classList.add('show')
  clearTimeout(banner.t);banner.t=setTimeout(()=>b.classList.remove('show'),2800)
+ let r=document.getElementById('ruler');if(!r){r=document.createElement('div');r.id='ruler';r.setAttribute('aria-hidden','true');document.body.append(r)}
+ const ticks=[];D.forEach((x,j)=>{for(let t=0;t<4;t++){const e=document.createElement('i');if(j===k&&t===0)e.className='on';ticks.push(e)}})
+ const lab=document.createElement('span');lab.textContent=info.name;r.replaceChildren(...ticks,lab);lab.style.top=(k*4*6)+'px'
 }
 
 function clearPlots(){(W.labels?.()||[]).forEach(el=>{const p=el.holder?.position;if(p&&!el.cleared){el.cleared=true;W.clearZone?.(p.x,p.z,30)}})}
