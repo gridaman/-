@@ -11,6 +11,7 @@ const templates={}
 function url(name){
  const [pack,file]=name.split('/')
  if(pack==='q')return 'assets/quaternius-nature/'+file+'.gltf'
+ if(pack==='ph')return 'ph/'+file+'/'+file+'.gltf'
  if(pack==='dungeon')return 'kit2/dungeon/'+file+(GLB.has(file)?'.glb':'.gltf.glb')
  return 'kit2/'+pack+'/'+file+'.gltf'
 }
@@ -28,7 +29,7 @@ async function put(parent,name,x,z,o={}){
  let t
  try{t=await template(name)}catch(e){console.warn('missing model',name);return null}
  const m=t.root.clone(true),hold=new THREE.Group()
- const k=o.h?o.h/t.size.y:(o.w||2)/Math.max(t.size.x,t.size.z)
+ const k=o.s?o.s:o.h?o.h/t.size.y:(o.w||2)/Math.max(t.size.x,t.size.z)
  m.position.set(-t.centre.x,-t.box.min.y,-t.centre.z)
  hold.add(m);hold.scale.set(k,k*(o.sy||1),k)
  hold.position.set(x,o.y||0,z);hold.rotation.y=o.ry||0
@@ -327,18 +328,35 @@ const ROOMS={
 }
 const COLORS={red:'red',blue:'blue',green:'green',yellow:'yellow'}
 function wrap(ctx,text,max){const out=[];let line='';for(const ch of Array.from(text)){const t=line+ch;if(ctx.measureText(t).width>max&&line){out.push(line);line=ch.trim()?ch:''}else line=t}if(line)out.push(line);return out}
-function quoteTexture(text,page,accent){
- const cv=document.createElement('canvas');cv.width=768;cv.height=460;const x=cv.getContext('2d')
- const g=x.createLinearGradient(0,0,0,460);g.addColorStop(0,'#fff9ea');g.addColorStop(1,'#f3e6c8');x.fillStyle=g;x.fillRect(0,0,768,460)
- x.fillStyle=accent;x.globalAlpha=.85;x.fillRect(0,0,768,10);x.globalAlpha=1
- x.fillStyle='#45372f';x.textBaseline='top'
- let size=56,lines
- for(;size>30;size-=4){x.font='700 '+size+'px "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';lines=wrap(x,text||'',680);if(lines.length*size*1.32<=360)break}
- lines=lines.slice(0,7);const lh=size*1.32,top=(392-lines.length*lh)/2
- lines.forEach((l,i)=>x.fillText(l,44,top+i*lh))
- x.font='500 24px system-ui,sans-serif';x.fillStyle='#8a7357';x.fillText(page,48,408)
+const KR='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif'
+function quoteTexture(text,page,accent,aspect=768/460){
+ const cv=document.createElement('canvas');cv.width=768;cv.height=Math.max(300,Math.round(768/aspect));const x=cv.getContext('2d'),H=cv.height
+ x.fillStyle='#f6f0e2';x.fillRect(0,0,768,H)
+ x.fillStyle=accent;x.globalAlpha=.85;x.fillRect(56,56,4,H-150);x.globalAlpha=1
+ x.fillStyle='#2a221b';x.textBaseline='top'
+ const room=H-190;let size=58,lines
+ for(;size>28;size-=2){x.font='600 '+size+'px '+KR;lines=wrap(x,text||'',600);if(lines.length*size*1.42<=room)break}
+ lines=lines.slice(0,Math.max(1,Math.floor(room/(size*1.42))));const lh=size*1.42,top=56+(room-lines.length*lh)/2
+ lines.forEach((l,i)=>x.fillText(l,92,top+i*lh))
+ x.font='500 24px '+KR;x.fillStyle='#7b7266';x.fillText(page,92,H-82)
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t
 }
+function noteTexture(title,sub){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=362;const x=cv.getContext('2d')
+ x.fillStyle='#efe6d2';x.fillRect(0,0,512,362);x.fillStyle='#d9ccb0';x.fillRect(254,0,4,362)
+ x.strokeStyle='rgba(31,27,22,.12)';x.lineWidth=2;for(let y=130;y<340;y+=30){x.beginPath();x.moveTo(30,y);x.lineTo(228,y);x.moveTo(284,y);x.lineTo(482,y);x.stroke()}
+ x.textBaseline='alphabetic';x.fillStyle='#2a221b';x.font='700 32px '+KR;x.fillText(title,30,80);x.font='500 19px '+KR;x.fillStyle='#7b7266';x.fillText(sub,284,80)
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t
+}
+// Poly Haven HDRI (CC0) through three.js RGBELoader + PMREMGenerator, as in the r128 glTF examples
+let envP=null
+function roomEnv(){
+ if(envP)return envP
+ if(!THREE.RGBELoader)return Promise.resolve(null)
+ envP=new Promise(ok=>new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load('ph/kloofendal_1k.hdr',t=>{const pm=new THREE.PMREMGenerator(W.renderer);const e=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();ok(e)},undefined,()=>ok(null)))
+ return envP
+}
+window.__roomEnv=roomEnv
 let roomState=null
 function shell(g,kind,colour){
  // KayKit Dungeon / Restaurant walls around a 20 × 14 m floor, front left open like a doll's house.
@@ -359,21 +377,55 @@ window.enterRoom=async function(book,opts={}){
  const key=book.k||FROM_RULE[book.design?.id]||'farmhouse',spec=ROOMS[key]||ROOMS.farmhouse,r=seeded(book.t+'room'),col=COLORS[book.design?.hue]||'red'
  const g=new THREE.Group(),frames=[],cover=new THREE.Color(book.c||'#c88')
  const tint=cover.clone().lerp(new THREE.Color(0xffffff),.55).getHex()
- await Promise.all([shell(g,spec.shell,tint),...spec.items.map(([n,x,z,o])=>put(g,n.replace('COL',col==='yellow'?'yellow':col),x,z,o))])
- for(const [i,n] of (spec.float||[]).entries())await put(g,n,(r()-.5)*14,(r()-.5)*6-1,{w:n.includes('cloud')?3:1+r(),y:4.5+r()*1.5,anim:{spin:.3,bob:.8,amp:.35,phase:i*2}})
- // Saved sentences hang on the walls as lit frames (KayKit Furniture frame + canvas text)
+ // The archive: Poly Haven (CC0) furniture in real metres, scaled to the 4.6 m avatar
+ const S=3,hits=[]
+ await Promise.all([shell(g,spec.shell,tint),
+  put(g,'ph/painted_wooden_shelves',-9.2,5.4,{s:S,ry:Math.PI/2}),
+  put(g,'ph/Shelf_01',9.3,5.6,{s:S,ry:-Math.PI/2}),
+  put(g,'ph/ArmChair_01',5.2,2.2,{s:S,ry:-.55}),
+  put(g,'ph/Rockingchair_01',2.2,3.8,{s:S,ry:-.25}),
+  put(g,'ph/Lantern_01',7.8,3.8,{s:S*2.2}),
+  put(g,'ph/potted_plant_04',-8.6,-5.6,{s:S*1.3}),
+  put(g,'ph/potted_plant_04',8.6,-5.6,{s:S*1.3,ry:1.7})])
+ // writing desk with the reading journal
+ const desk=new THREE.Group();desk.position.set(-4.6,0,1.2);g.add(desk)
+ const table=await put(desk,'ph/painted_wooden_table',0,0,{s:S})
+ const top=table?table.userData.size.y:1.9
+ await Promise.all([put(desk,'ph/painted_wooden_chair_01',0,2.5,{s:S,ry:Math.PI}),
+  put(desk,'ph/desk_lamp_arm_01',-1.7,-.5,{s:S*.7,y:top,ry:.7,glow:0xffe2a8,gi:.25}),
+  put(desk,'ph/book_encyclopedia_set_01',1.5,-.4,{s:S*.9,y:top,ry:-.2})])
+ const log=book.log||[]
+ const journal=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.06),new THREE.MeshBasicMaterial({map:noteTexture(log.length?'감상 일지 · '+log.length+'편':'감상 일지',log.length?new Date(log[0].at).toLocaleDateString('ko-KR')+' 마지막 기록':'첫 감상을 적어 보세요'),toneMapped:false}))
+ journal.rotation.x=-Math.PI/2+.25;journal.position.set(-.1,top+.04,.15);desk.add(journal)
+ const deskLight=new THREE.PointLight(0xffd9a0,.9,9,2);deskLight.position.set(-1.2,top+2.2,0);desk.add(deskLight)
+ const deskHit=new THREE.Mesh(new THREE.BoxGeometry(5,top+1,3),new THREE.MeshBasicMaterial({visible:false}));deskHit.position.y=(top+1)/2;deskHit.userData.frame=-2;desk.add(deskHit);hits.push(deskHit)
+ // Saved sentences are mounted in real picture frames; the frame's own artwork is replaced by the sentence
  const qs=book.q.length?book.q:[]
- const slots=[[0,-6.75,0],[-6.3,-6.75,0],[6.3,-6.75,0],[-9.75,-3,Math.PI/2],[9.75,-3,-Math.PI/2],[-9.75,3.2,Math.PI/2],[9.75,3.2,-Math.PI/2]]
+ const slots=[[0,-6.95,0],[-6.3,-6.95,0],[6.3,-6.95,0],[-9.95,-3,Math.PI/2],[9.95,-3,-Math.PI/2],[-9.95,1.4,Math.PI/2],[9.95,1.4,-Math.PI/2]]
+ const kinds=['ph/fancy_picture_frame_01','ph/hanging_picture_frame_02','ph/hanging_picture_frame_01']
  const n=Math.min(slots.length,qs.length+1)
  for(let i=0;i<n;i++){
-  const [x,z,ry]=slots[i],empty=i===qs.length,f=new THREE.Group();f.position.set(x,2.55,z);f.rotation.y=ry;g.add(f)
-  await put(f,'furniture/pictureframe_large_B',0,0,{w:5.2,y:-1.56})
-  const panel=new THREE.Mesh(new THREE.PlaneGeometry(4.3,2.45),new THREE.MeshBasicMaterial({map:quoteTexture(empty?'＋ 새 문장을 걸어 두세요':qs[i],empty?'문장 남기기':(i+1)+' / '+qs.length+' · 눌러서 문장 속으로',book.c||'#c88'),toneMapped:false}))
-  panel.material.color.setScalar(1.75);panel.position.set(0,0,.15);f.add(panel);panel.userData.frame=empty?-1:i;frames.push(panel)
-  if(!empty){const glow=new THREE.PointLight(spec.light,.55,7,2);glow.position.set(0,0,1.6);f.add(glow)}
+  const [x,z,ry]=slots[i],empty=i===qs.length,f=new THREE.Group();f.position.set(x,0,z);f.rotation.y=ry;g.add(f)
+  const fr=await put(f,kinds[i%kinds.length],0,0,{h:i===0?3.6:3.2})
+  if(fr)fr.position.y=2.75-fr.userData.size.y/2
+  f.updateMatrixWorld(true)
+  let art=null
+  fr?.traverse(m=>{if(!m.isMesh)return;const nm=(m.material.name||'').toLowerCase();if(nm.includes('glass'))m.visible=false;if(nm.includes('artwork')||nm.includes('canvas'))art=m})
+  // the sentence goes on a sheet laid over the frame's own artwork, sized to it
+  const inv=new THREE.Matrix4().copy(f.matrixWorld).invert()
+  const ab=new THREE.Box3().setFromObject(art||fr||f).applyMatrix4(inv),as=ab.getSize(new THREE.Vector3()),ac=ab.getCenter(new THREE.Vector3())
+  const sheet=new THREE.Mesh(new THREE.PlaneGeometry(as.x*.97,as.y*.97),new THREE.MeshBasicMaterial({map:quoteTexture(empty?'새 문장을 걸어 두세요':qs[i],empty?'문장 남기기':(i+1)+' / '+qs.length+' · 눌러서 기록 보기',book.c||'#c88',as.x/as.y),toneMapped:false}))
+  sheet.material.color.setScalar(1.5);sheet.position.set(ac.x,ac.y,ab.max.z+.03);f.add(sheet)
+  if(art)art.visible=false
+  const fb=new THREE.Box3().setFromObject(fr||f).applyMatrix4(inv),fs=fb.getSize(new THREE.Vector3())
+  const hit=new THREE.Mesh(new THREE.PlaneGeometry(fs.x,fs.y),new THREE.MeshBasicMaterial({visible:false}))
+  hit.position.copy(fb.getCenter(new THREE.Vector3()));hit.position.z=fb.max.z+.3;hit.userData.frame=empty?-1:i;f.add(hit);frames.push(hit)
+  if(!empty){const glow=new THREE.PointLight(spec.light,.5,7,2);glow.position.set(0,3,1.8);f.add(glow)}
  }
- const lamp=new THREE.PointLight(spec.light,1.4,26,1.6);lamp.position.set(0,6,1);g.add(lamp)
- const lamp2=new THREE.PointLight(spec.light,.7,20,2);lamp2.position.set(-6,3,-3);g.add(lamp2)
+ frames.push(...hits)
+ const lamp=new THREE.PointLight(spec.light,1.2,26,1.6);lamp.position.set(0,6,1);g.add(lamp)
+ const lamp2=new THREE.PointLight(spec.light,.6,20,2);lamp2.position.set(-6,3,-3);g.add(lamp2)
+ const env=await roomEnv()
  roomState={book,frames,group:g}
  const bg=new THREE.Color(spec.bg)
  const stars=spec.open?starDome(r,0xffffff,900,.9):null
@@ -381,8 +433,8 @@ window.enterRoom=async function(book,opts={}){
   height:()=>0,
   walk:(x,z)=>Math.abs(x)<9.2&&z>-6.2&&z<9.5,
   start:{x:0,z:opts.fromFrame!=null?1:7.5,rot:Math.PI,yaw:0,pitch:-.2},
-  build:f=>{f.add(g);if(stars)f.add(stars);active=f},
-  dispose:()=>{active=null;mood=null;W.cam=null;roomState=null;resetMood();dropPointer()}
+  build:f=>{f.add(g);if(stars)f.add(stars);active=f;if(env)W.scene.environment=env},
+  dispose:()=>{active=null;mood=null;W.cam=null;roomState=null;W.scene.environment=null;resetMood();dropPointer()}
  })
  W.cam=roomCamera
  mood={bg,fog:bg.clone(),fogDensity:.004,hemi:new THREE.Color(spec.light).lerp(new THREE.Color(0x8899aa),.4),ground:new THREE.Color(0x3a2c22),hemiI:.75,sun:new THREE.Color(spec.light),sunI:.55,fillI:.25,sunDir:new THREE.Vector3(.3,1,.6).normalize(),flare:'0',starDome:false,stars}

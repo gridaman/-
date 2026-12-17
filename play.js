@@ -144,7 +144,7 @@ window.dressBuilding=async function(g,book,c,main,s){
   const sx=n%2?1:-1,x=sx*(hx+3+r()*2),z=z0+(n===2?9.5:2.5)+r()*2
   jobs.push(put(g,name,n===2?(r()-.5)*6:x,z,{...o,ry:r()*6}));n++}
  // one floating lantern for every sentence completed in its world
- const done=(book.q||[]).filter(q=>cards()[keyOf(book,q)]?.done).length
+ const done=(book.q||[]).filter(q=>{const c=cards()[keyOf(book,q)];return c?.log?.length||c?.note}).length
  for(let k=0;k<Math.min(done,10);k++){const ph=k/Math.max(1,done)*Math.PI*2
   jobs.push(put(g,'halloween/lantern_hanging',0,0,{h:1.4,glow:0xffc46a,gi:1.2,anim:{orbit:{r:hx+4.5,speed:.18,phase:ph,y:s.y*.55+k%3}}}))}
  await Promise.all(jobs)
