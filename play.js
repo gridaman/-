@@ -183,21 +183,41 @@ const GENRES={
  자기계발:{name:'성장 언덕',color:'#e0a53a',deco:[['medieval/flag_yellow',{h:7}],['q/Bush_Common_Flowers',{w:3}]]},
  예술:{name:'예술 거리',color:'#d8628a',deco:[['furniture/pictureframe_standing_A',{h:3}],['furniture/pictureframe_standing_B',{h:3}]]}}
 window.genreInfo=g=>GENRES[g]||{name:(g||'기타')+' 구역',color:'#7d8a6a',deco:[['halloween/bench',{w:3}],['q/Bush_Common',{w:3}]]}
+// a city gateway over the avenue: two slim pylons and a beam carrying the district's name on a lit sign
+function gateSign(G,books){const cv=document.createElement('canvas'),W2=2048,H2=320;cv.width=W2;cv.height=H2;const x=cv.getContext('2d')
+ const F='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif',ink='#1f2430'
+ x.fillStyle='#fbfaf7';x.fillRect(0,0,W2,H2)
+ // district colour tab on the left with the genre's first letter
+ x.fillStyle=G.color;x.beginPath();x.roundRect?x.roundRect(36,40,240,240,44):x.rect(36,40,240,240);x.fill()
+ x.fillStyle='#fff';x.font='800 150px '+F;x.textAlign='center';x.textBaseline='middle';x.fillText(G.name.slice(0,1),156,166)
+ x.textAlign='left';x.fillStyle=ink;x.font='800 132px '+F;x.fillText(G.name,320,132)
+ const sub=books.length+'권 · '+books.map(b=>b.t).slice(0,3).join(' · ');x.fillStyle='#6b7080';x.font='600 58px '+F
+ let t=sub;while(x.measureText(t).width>W2-380&&t.length>4)t=t.slice(0,-2);if(t!==sub)t+='…';x.fillText(t,324,240)
+ x.fillStyle=G.color;x.fillRect(320,286,W2-360,10)
+ const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;return tx}
+function pill(w,h,d,r){const s=new THREE.Shape(),a=-w/2,b=-h/2;s.moveTo(a+r,b);s.lineTo(a+w-r,b);s.quadraticCurveTo(a+w,b,a+w,b+r);s.lineTo(a+w,b+h-r);s.quadraticCurveTo(a+w,b+h,a+w-r,b+h);s.lineTo(a+r,b+h);s.quadraticCurveTo(a,b+h,a,b+h-r);s.lineTo(a,b+r);s.quadraticCurveTo(a,b,a+r,b)
+ const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2);return g}
 window.composeDistrict=async function(genre,books){
- const G=window.genreInfo(genre),g=new THREE.Group(),r=seeded('district'+genre),jobs=[]
- const arch=await put(g,'halloween/arch',0,0,{w:9.5,tint:lighten(G.color,.75)})
- const h=arch?arch.userData.size.y:7
- const sign=board([{text:G.name,size:96},{text:books.length+'권 · '+books.map(b=>b.t).slice(0,3).join(' · '),size:40,weight:500,color:'#6c5a4a'}],{bg:lighten(G.color,.82),edge:G.color,w:1024,h:300,size:9,top:52})
- sign.position.set(0,h*.86,.9);g.add(sign)
+ const G=window.genreInfo(genre),g=new THREE.Group(),r=seeded('district'+genre)
+ const white=new THREE.MeshStandardMaterial({color:new THREE.Color('#f4f2ee').convertSRGBToLinear(),roughness:.35,metalness:.05})
+ const tint=new THREE.MeshStandardMaterial({color:new THREE.Color(G.color).convertSRGBToLinear(),roughness:.4})
+ const glowM=new THREE.MeshStandardMaterial({color:new THREE.Color(lighten(G.color,.4)).convertSRGBToLinear(),emissive:new THREE.Color(G.color).convertSRGBToLinear(),emissiveIntensity:1.1,roughness:.3})
+ const SPAN=10.6,TOP=9.2
  for(const sx of [-1,1]){
-  jobs.push(put(g,'halloween/post_lantern',sx*8,1.5,{h:4.8,glow:0xffc36a,gi:1}))
-  G.deco.forEach(([n,o],k)=>jobs.push(put(g,n,sx*(10.5+k*3),-1.5-k*2.4+r()*1.5,{...o,ry:sx>0?-.6:.6})))
- }
- const disc=new THREE.Mesh(new THREE.CircleGeometry(9,48),new THREE.MeshStandardMaterial({color:lighten(G.color,.35),roughness:1,transparent:true,opacity:.42,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}))
- disc.rotation.x=-Math.PI/2;disc.position.y=.18;g.add(disc)
+  const pyl=new THREE.Mesh(pill(1.5,TOP+1.2,1.5,.5),white);pyl.position.set(sx*SPAN,(TOP+1.2)/2,0);g.add(pyl)
+  // a coloured stripe down the face of each pylon and a lit band near the foot
+  for(const fz of [.84,-.84]){const st=new THREE.Mesh(new THREE.BoxGeometry(.42,TOP-1.4,.06),tint);st.position.set(sx*SPAN,TOP/2+.2,fz);g.add(st)}
+  const band=new THREE.Mesh(new THREE.BoxGeometry(1.72,.22,1.72),glowM);band.position.set(sx*SPAN,1.1,0);g.add(band)
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(2.4,.4,2.4),white);foot.position.set(sx*SPAN,.2,0);g.add(foot)}
+ // the beam: a white body with the sign on both faces and a lit strip along its underside
+ const beam=new THREE.Mesh(pill(SPAN*2+2.6,3.4,1.3,.7),white);beam.position.y=TOP+.2;g.add(beam)
+ const tx=gateSign(G,books)
+ for(const fz of [1,-1]){const face=new THREE.Mesh(new THREE.PlaneGeometry(SPAN*2-.6,(SPAN*2-.6)*320/2048),new THREE.MeshStandardMaterial({map:tx,roughness:.4,emissive:new THREE.Color('#ffffff'),emissiveMap:tx,emissiveIntensity:.22}))
+  face.position.set(0,TOP+.2,fz*.8);if(fz<0)face.rotation.y=Math.PI;g.add(face)}
+ const strip=new THREE.Mesh(new THREE.BoxGeometry(SPAN*2-1.2,.14,.5),glowM);strip.position.y=TOP-1.58;g.add(strip)
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
  if(G.petals)drift(g,{count:40,w:26,d:16,h:9,y0:1,sprite:'disc',size:.35,color:G.petals,vy:-.4,sway:1,rand:r})
  if(G.stars)drift(g,{count:40,w:26,d:16,h:12,y0:2,sprite:'spark1',size:.8,color:G.stars,add:true,vy:.2,twinkle:true,rand:r})
- await Promise.all(jobs)
  return g
 }
 
