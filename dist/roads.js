@@ -6,7 +6,8 @@ const W=window.__wild,THREE=window.THREE
 if(!W||!THREE)return
 const lin=c=>new THREE.Color(c).convertSRGBToLinear()
 const KR='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif'
-const Y=(x,z)=>W.surfaceY(x,z)
+// streets lie dead flat at the city's ground level (blocks are raised on top of it)
+const Y=()=>W.cityY??1.5
 const AV=11,SIDE=3.2,CROSS=9   // avenue width, sidewalk width, cross street width
 
 function tex(draw,w=256,h=256,rep=1){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
@@ -21,30 +22,31 @@ const walkTex=tex((x,w,h)=>{x.fillStyle='#cfccc4';x.fillRect(0,0,w,h);for(let i=
 const driveTex=tex((x,w,h)=>{x.fillStyle='#d6d2c8';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=190+Math.random()*25;x.fillStyle=`rgba(${v},${v-2},${v-6},.6)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.strokeStyle='rgba(90,85,78,.35)';x.lineWidth=2;x.strokeRect(1,1,w-2,h-2)})
 const zebraTex=tex((x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#f1eee6';for(let i=0;i<8;i++)x.fillRect(i*w/8+w/32,0,w/16,h)})
 
-const mats={avenue:new THREE.MeshStandardMaterial({map:avenueTex,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
- street:new THREE.MeshStandardMaterial({map:streetTex,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
+const mats={avenue:new THREE.MeshStandardMaterial({map:avenueTex,roughness:.85}),
+ street:new THREE.MeshStandardMaterial({map:streetTex,roughness:.85}),
  walk:new THREE.MeshStandardMaterial({map:walkTex,roughness:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),
  drive:new THREE.MeshStandardMaterial({map:driveTex,roughness:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),
  zebra:new THREE.MeshStandardMaterial({map:zebraTex,transparent:true,roughness:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})}
 
 // each district's block has its own paving, so the blocks read as different places, not only different colours
-const PAVE={
- 과학:(x,w,h,c)=>{x.fillStyle='#5d7392';x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=Math.random()*14-7;x.fillStyle=`rgb(${104+v},${126+v},${156+v})`;x.fillRect(i*64+3,j*64+3,58,58)}x.fillStyle='rgba(220,235,255,.55)';for(let i=0;i<=4;i++){x.fillRect(i*64-1,0,2,h);x.fillRect(0,i*64-1,w,2)}},
- 소설:(x,w,h)=>{x.fillStyle='#8a5040';x.fillRect(0,0,w,h);const bw=64,bh=24;for(let r=0;r<h/bh;r++)for(let c=-1;c<w/bw+1;c++){const v=Math.random()*24-12;x.fillStyle=`rgb(${176+v},${96+v*.6},${72+v*.5})`;x.fillRect(c*bw+(r%2?bw/2:0)+2,r*bh+2,bw-4,bh-4)}},
- 시:(x,w,h)=>{x.fillStyle='#7fae63';x.fillRect(0,0,w,h);for(let i=0;i<1600;i++){const v=Math.random()*40-20;x.fillStyle=`rgba(${100+v},${160+v},${80+v},.7)`;x.fillRect(Math.random()*w,Math.random()*h,2,5)}const fl=['#ffc4dc','#fff3c4','#ffffff','#e58fb0'];for(let i=0;i<70;i++){x.fillStyle=fl[i%4];x.beginPath();x.arc(Math.random()*w,Math.random()*h,2.5,0,7);x.fill()}},
- 에세이:(x,w,h)=>{x.fillStyle='#8a6a4a';x.fillRect(0,0,w,h);const bw=32;for(let c=0;c<w/bw;c++){const v=Math.random()*26-13;x.fillStyle=`rgb(${176+v},${138+v},${98+v})`;x.fillRect(c*bw+1,0,bw-2,h);x.fillStyle='rgba(80,55,35,.5)';x.fillRect(c*bw,((c*37)%4)*64,bw,2)}x.fillStyle='rgba(60,40,25,.6)';for(let i=0;i<40;i++)x.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}}
-function paveTex(g,col){const f=PAVE[g]||((x,w,h)=>{x.fillStyle=col;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<=4;i++){x.fillRect(i*64-1,0,2,h);x.fillRect(0,i*64-1,w,2)}});return tex((x,w,h)=>f(x,w,h,col))}
+// each block is paved in one clear colour of its own with a wide, soft grid (fine patterns shimmer into
+// stripes from above); poetry is a lawn and essays a wooden deck. One texture covers 8 m.
+const pastel=(c,k)=>'#'+new THREE.Color(c).lerp(new THREE.Color('#ffffff'),k).getHexString()
+const BASE={시:'#8fcf62',에세이:'#d9b27a'}
+function paveTex(g,col){return tex((x,w,h)=>{x.fillStyle=BASE[g]||pastel(col,.12);x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.3)';x.fillRect(0,0,w,6);x.fillRect(0,0,6,h)})}
 const paveMats={}
-const paveMat=(g,col)=>paveMats[g]||(paveMats[g]=new THREE.MeshStandardMaterial({map:paveTex(g,col),roughness:.85}))
-// a low wall in the district's colour, laid as instanced segments that follow the ground
-function wall(pts,col,group){const n=pts.length-1;if(n<1)return
- const body=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1.4,.7),new THREE.MeshStandardMaterial({color:new THREE.Color(col).lerp(new THREE.Color(0x2a2b30),.35).convertSRGBToLinear(),roughness:.7}),n)
- const cap=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.18,.95),new THREE.MeshStandardMaterial({color:new THREE.Color('#f1eee6').convertSRGBToLinear(),roughness:.5}),n)
- const o=new THREE.Object3D()
- for(let i=0;i<n;i++){const [x0,z0]=pts[i],[x1,z1]=pts[i+1],mx=(x0+x1)/2,mz=(z0+z1)/2,l=Math.hypot(x1-x0,z1-z0),y=Y(mx,mz)
-  o.position.set(mx,y+.55,mz);o.rotation.set(0,-Math.atan2(z1-z0,x1-x0),0);o.scale.set(l+.05,1,1);o.updateMatrix();body.setMatrixAt(i,o.matrix)
-  o.position.y=y+1.33;o.updateMatrix();cap.setMatrixAt(i,o.matrix)}
- body.castShadow=cap.castShadow=true;body.receiveShadow=cap.receiveShadow=true;group.add(body,cap)}
+const paveMat=(g,col)=>{if(paveMats[g])return paveMats[g];const t=paveTex(g,col);t.repeat.set(1/8,1/8);return paveMats[g]=new THREE.MeshStandardMaterial({map:t,color:new THREE.Color(.82,.82,.82),roughness:.85})}
+function roundRect(w,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+const curbMat=new THREE.MeshStandardMaterial({color:lin('#f6f4ef'),roughness:.45})
+function block(b,g,col){const w=b.x1-b.x0,d=b.z1-b.z0,cy=W.cityY??1.5,H=W.block??.6
+ // the slab: white top (it shows as the curb round the edge) and sides in the district colour
+ const side=new THREE.MeshStandardMaterial({color:new THREE.Color(col).lerp(new THREE.Color('#ffffff'),.12).convertSRGBToLinear(),roughness:.55})
+ const geo=new THREE.ExtrudeGeometry(roundRect(w,d,3),{depth:H+.15,bevelEnabled:true,bevelSize:.2,bevelThickness:.15,bevelSegments:2,curveSegments:8});geo.rotateX(-Math.PI/2)
+ const m=new THREE.Mesh(geo,[curbMat,side]);m.position.set((b.x0+b.x1)/2,cy-.3,(b.z0+b.z1)/2);m.receiveShadow=true
+ // the paving inset on top
+ const pg=new THREE.ShapeGeometry(roundRect(w-1.3,d-1.3,2.4),8);pg.rotateX(-Math.PI/2)
+ const pave=new THREE.Mesh(pg,paveMat(g,col));pave.position.set(m.position.x,cy+H+.15,m.position.z);pave.receiveShadow=true
+ const grp=new THREE.Group();grp.add(m,pave);return grp}
 // a ribbon laid on the ground along a polyline: u runs across it, v along it (one texture tile per `tile` metres)
 function ribbon(pts,width,mat,{lift=.16,tile=width,off=0,cols=1,square=false}={}){
  // cols splits the ribbon across its width so a wide one follows the ground; square tiles the texture in both directions
@@ -89,22 +91,16 @@ async function build(){
   if(D3){const tx=cx-AV/2-SIDE*.6,tz=z-CROSS/2-1.2;jobs.push(D3.put(group,'city/trafficlight_A',tx,tz,{h:6.2,y:Y(tx,tz),ry:Math.PI/2}))
    const hx=cx-AV/2-SIDE*.5,hz=z+CROSS/2+2.4;jobs.push(D3.put(group,'city/firehydrant',hx,hz,{h:1,y:Y(hx,hz)}))}
   for(let x=cx-56;x<cx+62;x+=12)W.clearZone?.(x,z,7)})
- // district blocks: paving across the whole block and a low wall around it, open only where the avenue runs through
- D.forEach(d=>{const info=window.genreInfo?.(d.g)||{color:'#888'},za=d.z0-CROSS/2-.6,zb=d.z1+(d===D[D.length-1]?CROSS/2+.6:CROSS/2+.6),pts=[]
-  for(let z=za;z>=zb;z-=2)pts.push([W.pathX(z),z])
-  group.add(ribbon(pts,118,paveMat(d.g,info.color),{lift:.07,off:3,tile:14,cols:30,square:true}))
-  const side=u=>pts.map(([x,z])=>[x+u,z]);wall(side(-56.5),info.color,group);wall(side(62.5),info.color,group)
-  for(const z of [za,zb]){const cx=W.pathX(z),e=AV/2+SIDE+.6;wall(line(cx-56.5,z,cx-e,z,4),info.color,group);wall(line(cx+e,z,cx+62.5,z,4),info.color,group)}})
+ // district blocks: crisp raised slabs with their own paving, a white curb and sides in the district colour
+ D.forEach(d=>{const info=window.genreInfo?.(d.g)||{color:'#888'};(d.blocks||[]).forEach(b=>group.add(block(b,d.g,info.color)))})
  // driveways from each plot's front to the avenue sidewalk, and a mailbox at the curb
  L.forEach((el,i)=>{if(!el.door)return;const dz=el.door.z,cx=W.pathX(dz),side=Math.sign(el.door.x-cx)||1,curb=cx+side*(AV/2+SIDE)
-  const pts=line(el.door.x,el.door.z,curb,dz,1.5);if(pts.length>1)group.add(ribbon(pts,4.2,mats.drive,{lift:.22,tile:4.2}))})
+  const pts=line(el.door.x,el.door.z,curb,dz,1.5);if(pts.length>1)group.add(ribbon(pts,4.2,mats.drive,{lift:(W.block??.6)+.04,tile:4.2}))})
  // streetlights down both sides of the avenue and a few parked cars
  if(D3){let n=0;for(let i=4;i<avPts.length;i+=11){const [x,z]=avPts[i];if(!open(z))continue;const s=n%2?1:-1,lx=x+s*(AV/2+SIDE*.75);jobs.push(D3.put(group,'city/streetlight',lx,z,{h:6.5,y:Y(lx,z),ry:s>0?-Math.PI/2:Math.PI/2}));n++}
   const cars=['car_sedan','car_hatchback','car_stationwagon','car_taxi'];let c=0
   for(let i=9;i<avPts.length;i+=23){const [x,z]=avPts[i];if(!open(z)||!open(z+6)||!open(z-6))continue;const s=c%2?1:-1,px=x+s*(AV/2-1.6);jobs.push(D3.put(group,'city/'+cars[c%cars.length],px,z,{w:4.4,y:Y(px,z)+.12,ry:s>0?0:Math.PI}));c++}}
  for(let i=0;i<avPts.length;i+=6)W.clearZone?.(avPts[i][0],avPts[i][1],10)
- // the old stream ran across what are now paved blocks
- if(W.parts?.stream)W.parts.stream.visible=false
  // the district hedges are replaced by the streets
  W.scene.traverse(o=>{if(o.name==='district-hedges')o.visible=false})
  await Promise.all(jobs.map(j=>Promise.resolve(j).catch(()=>null)))
@@ -115,7 +111,7 @@ let landmark=null
 function placeLandmark(world){
  if(landmark||!THREE.GLTFLoader)return;landmark=new THREE.Group();landmark.name='landmark';world.add(landmark)
  const D=W.districts(),z=D[0].z0+26,x=W.pathX(z)-(AV/2+SIDE+19),y=Y(W.pathX(z),z)
- W.flattenPad?.({min:{x:x-17,z:z-15},max:{x:x+17,z:z+15}},y+.15,8);for(const [dx,dz] of [[0,0],[-12,0],[12,0],[0,-10],[0,10]])W.clearZone?.(x+dx,z+dz,14)
+for(const [dx,dz] of [[0,0],[-12,0],[12,0],[0,-10],[0,10]])W.clearZone?.(x+dx,z+dz,14)
  const base=new THREE.Mesh(new THREE.CylinderGeometry(15,15.6,2.2,64),new THREE.MeshStandardMaterial({color:lin('#2a2b30'),roughness:.5}));base.position.set(x,y-.6,z);base.receiveShadow=base.castShadow=true;landmark.add(base)
  const rim=new THREE.Mesh(new THREE.TorusGeometry(15.2,.22,8,96),new THREE.MeshStandardMaterial({color:lin('#f1eee6'),emissive:lin('#f1eee6'),emissiveIntensity:.2}));rim.rotation.x=Math.PI/2;rim.position.set(x,y+.5,z);landmark.add(rim)
  const plaque=signBlade('책마을 광장','#e8b72e');plaque.position.set(x+15.8,y+.9,z);plaque.rotation.y=Math.PI/2;plaque.scale.setScalar(1.4);landmark.add(plaque)
@@ -129,4 +125,5 @@ function placeLandmark(world){
 let tries=0;const wait=setInterval(()=>{tries++;const L=W.labels?.()||[];const ready=L.length&&L.every(el=>el.built);if(ready||tries>80){clearInterval(wait);build()}},500)
 setInterval(()=>{if(W.excursion?.())return;const L=W.labels?.()||[];if(L.length&&L.every(el=>el.built))build()},4000)
 window.rebuildStreets=()=>{lastKey='';build()}
+window.__streets={ribbon,line,mats,Y,AV,SIDE,CROSS,built:()=>!!group&&lastKey!==''}
 })();
