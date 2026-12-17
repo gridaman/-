@@ -151,6 +151,7 @@ window.dressBuilding=async function(g,book,c,main,s){
  // plinth enclosing house, emblem and the sign in front, in the book colour
  const x0=-hx-4,x1=hx+ew+3.5,z0=-Math.max(hz,ed/2)-3.5,z1=hz+9
  const W2=x1-x0,D2=z1-z0,base=plinth(W2,D2,col);base.position.set((x0+x1)/2,0,(z0+z1)/2);g.add(base)
+ ;(window.__dressed||(window.__dressed=[])).push({g,em,book,col,h:s.y,x0,x1,z0,z1})
  // level sign: title, then one big level number and five pips
  const sign=new THREE.Group();sign.position.set(-hx+1,0,hz+5);sign.rotation.y=.2;g.add(sign)
  jobs.push(put(sign,'halloween/post',0,0,{h:6.4}))

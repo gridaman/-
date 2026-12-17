@@ -7,8 +7,8 @@ if(!W||!window.THREE)return
 const THREE=window.THREE,P=W.parts||{}
 
 const THEMES={
- town:{lum:.5,name:'마을 광장',bg:0xdfe7ea,fog:0xdfe7ea,density:.0008,ground:'#d9cdb8',path:'#efe6d6',zone:.5,paving:true,plants:'trees',bloom:.08},
- pastel:{lum:.5,name:'파스텔 정원',bg:0xbfe3dd,fog:0xbfe3dd,density:.0009,ground:'#cfe5c4',path:'#f6efe0',zone:.55,paving:false,plants:'trees',bloom:.07},
+ town:{lum:.5,name:'마을 광장',bg:0xdfe7ea,fog:0xdfe7ea,density:.0008,ground:'#d9cdb8',path:'#efe6d6',zone:.5,paving:true,plants:'trees',bloom:.08,water:'#3f97b8'},
+ pastel:{lum:.5,name:'파스텔 정원',bg:0xbfe3dd,fog:0xbfe3dd,density:.0009,ground:'#cfe5c4',path:'#f6efe0',zone:.55,paving:false,plants:'trees',bloom:.07,water:'#3aa6a0'},
  meadow:{name:'풀밭',bg:null,fog:null,density:null,ground:null,path:null,zone:.3,paving:false,plants:'all',bloom:null}
 }
 let key=localStorage['grove-theme']
@@ -53,7 +53,15 @@ function paint(){
 
 // only trees stay in the tidy themes, so the books' buildings read clearly
 const SMALL=/Grass|Flower|Clover|Fern|Plant|Petal|Mushroom|Bush/
-function plants(){
+// the shader water reads as a milky haze next to the plinths; the tidy themes use flat clean water instead
+const waterOrig=new Map()
+function water(){const c=THEMES[key].water
+ ;[P.lake,P.stream].forEach(m=>{if(!m)return;if(!waterOrig.has(m))waterOrig.set(m,m.material)
+  if(!c){m.material=waterOrig.get(m);return}
+  if(!m.userData.flat){m.userData.flat=W.styleToon&&W.toonRamp?W.styleToon(new THREE.MeshToonMaterial({gradientMap:W.toonRamp,transparent:true,opacity:.92}),false,true):new THREE.MeshLambertMaterial({transparent:true,opacity:.92})}
+  m.userData.flat.color.set(c).convertSRGBToLinear().multiplyScalar(.55);m.material=m.userData.flat})
+}
+function plants(){water()
  const all=THEMES[key].plants==='all'
  if(P.grassNear)P.grassNear.visible=all
  if(P.grassFar)P.grassFar.visible=all
@@ -79,6 +87,8 @@ W.hooks.push(dt=>{
  const D=W.districts?.()||[],z=W.player.position.z,d=out?D.find(d=>z<=d.z0&&z>=d.z1):null
  if(d!==where){where=d;if(d)banner(d)}
  clock+=dt;if(clock<1.5)return;clock=0
+ // quest badge on each building's name tag
+ W.labels?.().forEach(el=>{const n=(window.questState?.(el.book)||[]).filter(q=>q.open&&!q.done).length;if(n)el.dataset.q='퀘스트 '+n;else delete el.dataset.q})
  if(out){tuneMaterials();plants();const DD=W.districts?.();if(DD!==lastD&&DD?.length&&DD[0].z0!=null){lastD=DD;paint();clearPlots()}}
 })
 

@@ -299,3 +299,46 @@ small.empty{display:block;margin:4px 0 12px;line-height:1.6}
 .entry.person small{font-weight:700;color:var(--ink);font-size:14px}
 .entry.person .x{position:absolute;right:8px;top:10px;padding:4px 10px;font-size:12px;background:none;border:0;box-shadow:none;color:var(--muted)}
 .pform{margin-top:8px}.pform input:first-child{flex:0 0 32%}
+
+/* ── action dock: the main actions, always visible with labels */
+header #mapBtn,header #find,#buddy{display:none!important}
+#dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;display:flex;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-f)}
+#dock button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;height:56px;padding:6px 10px;border:0;border-radius:14px;background:none;color:var(--ink);font-size:12px;font-weight:600;box-shadow:none}
+#dock button svg{width:20px;height:20px;flex:none}
+#dock button span{border:0!important;padding:0!important;margin:0!important;background:none!important}
+#dock button:hover{background:var(--raised)}
+#dock button.primary{flex-direction:row;gap:7px;min-width:0;padding:0 18px;margin-left:4px;background:var(--accent);color:#fff;font-size:14px}
+#dock button.primary:hover{filter:brightness(1.06)}
+#dock button i{position:absolute;top:3px;right:6px;left:auto!important;width:auto!important;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font:700 11px/18px var(--font);font-style:normal}
+#story{bottom:92px!important}
+#hint{bottom:94px!important}
+#door{bottom:96px!important}
+#angle{bottom:22px!important}
+#tip{top:14%!important}
+#labels button[data-q]:before{content:attr(data-q);display:inline-block;margin-right:6px;padding:1px 7px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;vertical-align:1px}
+.quest-nudge{display:block;margin:8px auto 0;color:var(--accent)!important;font-weight:700}
+.qrow{display:grid!important;grid-template-columns:12px 1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left}
+.qrow .dot{grid-row:1/3}.qrow b{font-size:15px}.qrow small{grid-column:2;color:var(--muted);font-weight:500}.qrow em{grid-row:1/3;grid-column:3;font-style:normal;font-size:12px;color:var(--muted)}
+.qrow.hot em{background:var(--accent);color:#fff;padding:3px 9px;border-radius:10px;font-weight:700}
+@media (max-width:640px){
+ #dock{left:8px;right:8px;transform:none;justify-content:space-between;bottom:10px;padding:4px}
+ #dock button{min-width:0;flex:1;height:52px;padding:4px 2px;font-size:11px}
+ #dock button.primary{flex-direction:column;gap:3px;padding:4px 6px;font-size:11px;margin-left:2px}
+ #angle{bottom:76px!important;left:10px}
+ #story{bottom:132px!important}
+}
+
+/* ── first-visit tour */
+#coach{position:fixed;inset:0;z-index:30}
+#coach .hole{position:fixed;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(24,20,16,.55);transition:all .35s var(--ease);pointer-events:none}
+#coach .tip{position:fixed;width:min(320px,calc(100vw - 24px));background:var(--card);border-radius:18px;padding:16px 18px 14px;box-shadow:0 12px 40px rgba(20,14,8,.3);animation:pop .25s var(--ease)}
+#coach .tip.center{left:50%!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)}
+#coach small{font-size:12px;color:var(--muted);font-weight:600}
+#coach b{display:block;margin:4px 0 6px;font-size:17px;color:var(--ink)}
+#coach p{margin:0 0 14px;font-size:14px;line-height:1.55;color:var(--ink);font-weight:500}
+#coach .tip div{display:flex;justify-content:space-between;gap:8px}
+#coach button{border:0;border-radius:12px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:none}
+#coach .skip{background:none;color:var(--muted)}
+#coach .next{background:var(--accent);color:#fff}
+header button,header #marks,header #marks *{white-space:nowrap}
+@media (max-width:640px){header #add{font-size:0;gap:0;padding:10px 12px}header #marks{gap:6px;padding:6px 10px}}
