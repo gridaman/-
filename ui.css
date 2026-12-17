@@ -240,23 +240,34 @@ small.empty{display:block;margin:4px 0 12px;line-height:1.6}
 #pof{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 #pquick{margin:12px 0 16px}
 
-/* ── village map: the one place the chrome gives way to colour */
-#map{position:fixed;inset:0;z-index:20;background:#1d1a24;color:#efe9de;display:flex;flex-direction:column;animation:sheet .3s var(--ease)}
+/* ── village map: islands on a night-blue sea, the one place the chrome gives way to colour */
+#map{position:fixed;inset:0;z-index:20;background:#1c2657;color:#fdf6ea;display:flex;flex-direction:column;animation:sheet .3s var(--ease)}
 #map header{position:static;display:flex;align-items:baseline;gap:12px;padding:20px 24px;pointer-events:auto}
-#map header b{font-size:20px}
-#map header span{font-size:13px;color:#aaa398}
-#map header button{margin-left:auto;background:#2a2633;color:#efe9de;border-color:rgba(255,255,255,.08);box-shadow:none}
-#map svg{flex:1;width:100%;height:100%;padding:0 16px 24px}
-#map .zone{cursor:pointer}#map .zone rect{opacity:.88;transition:opacity .15s var(--ease)}#map .zone:hover rect{opacity:1}
-#map .zname{font:700 22px var(--font);fill:#1d1a24;text-anchor:middle}
-#map .zcount{font:500 13px var(--font);fill:#1d1a24;opacity:.7;text-anchor:middle}
-#map .road{fill:none;stroke:#efe9de;stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;opacity:.75}
-#map .pin{cursor:pointer}
-#map .pinbg{fill:#fdfbf7;stroke:#1d1a24;stroke-width:2}
-#map .pin:hover .pinbg{fill:#fff2c4}
-#map .pinlv{font:700 11px var(--font);fill:#fff;text-anchor:middle}
-#map .pint{font:700 13px var(--font);fill:#1d1a24;text-anchor:middle;paint-order:stroke;stroke:#fdfbf7;stroke-width:4px}
-#map .pins{font:500 11px var(--font);fill:#1d1a24;opacity:.8;text-anchor:middle}
-#map .me circle{fill:var(--accent);stroke:#fff;stroke-width:3}#map .me text{font:700 12px var(--font);fill:#fff;text-anchor:middle}
+#map header b{font-size:20px;color:#ffd84a}
+#map header span{font-size:13px;color:#aab3d8}
+#map header button{margin-left:auto;background:#2a3670;color:#fdf6ea;border-color:rgba(255,255,255,.1);box-shadow:none}
+#map svg{flex:1;width:100%;height:100%;touch-action:none;cursor:grab}
+#map svg:active{cursor:grabbing}
+#map .wave{fill:none;stroke:#3a4a8f;stroke-width:2;stroke-linecap:round}
+#map .ferry{fill:none;stroke:#fdf6ea;stroke-width:2.5;stroke-dasharray:1 10;stroke-linecap:round;opacity:.5}
+#map .island{cursor:pointer}
+#map .island .land{stroke:#14193d;stroke-width:3;transition:filter .15s var(--ease)}
+#map .island:hover .land{filter:brightness(1.08)}
+#map .shadow{fill:#10163a}
+#map .shore{fill:none;stroke:rgba(253,246,234,.35);stroke-width:2;stroke-dasharray:3 8;stroke-linecap:round}
+#map .ink{stroke:#14193d;stroke-width:2.2;stroke-linejoin:round}
+#map .win{opacity:.9}
+#map .house{cursor:pointer;transition:transform .15s var(--ease)}
+#map .house:hover .ink{stroke:#ffd84a}
+#map .lv{font:800 12px var(--font);fill:#14193d;text-anchor:middle}
+#map .title{font:800 14px var(--font);fill:#fdf6ea;text-anchor:middle;paint-order:stroke;stroke:#14193d;stroke-width:4px;stroke-linejoin:round}
+#map .em{font:600 11px var(--font);fill:#fdf6ea;text-anchor:middle;paint-order:stroke;stroke:#14193d;stroke-width:3px;opacity:.9}
+#map .iname{font:900 26px var(--font);fill:#ffd84a;text-anchor:middle;letter-spacing:.02em;paint-order:stroke;stroke:#1c2657;stroke-width:5px}
+#map .icount{font:600 13px var(--font);fill:#aab3d8;text-anchor:middle}
+#map .me path{fill:#ff5a4f;stroke:#fdf6ea;stroke-width:2.5}#map .me text{font:800 11px var(--font);fill:#fff;text-anchor:middle}
+#map .boat path{stroke:#14193d;stroke-width:2;stroke-linejoin:round}
+#map .compass path{fill:#ff5a4f;stroke:#fdf6ea;stroke-width:2}#map .compass text{font:800 13px var(--font);fill:#fdf6ea;text-anchor:middle}
 #mapBtn{padding:10px 14px;font-size:14px}
 @media (max-width:640px){#mapBtn{font-size:0;gap:0}}
+#door .linkish{display:block;margin-top:6px;padding:0;background:none;border:0;box-shadow:none;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#pclose{margin-top:4px}
