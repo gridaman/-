@@ -254,7 +254,7 @@ dialog h3{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--ink2)}
 }
 
 /* the town itself, graded toward the reference: less saturation, a little contrast, a darker edge */
-#world{filter:saturate(.7) contrast(1.07) brightness(.93)}
+#world{filter:saturate(.88) contrast(1.06) brightness(.97)}
 #vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(5,5,6,.62) 125%)!important}
 #grade{opacity:.18!important}
 #lib .ltabs button.on{background:none!important;color:var(--ink)!important}
@@ -278,3 +278,4 @@ body.in-room #leave:hover{background:transparent!important;color:var(--ink)!impo
 #more{z-index:60}
 #door button{white-space:nowrap}
 @media (max-width:760px){#door .acts,#door div:has(>button){display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#door button.primary,#door button:last-child{grid-column:1/-1;order:-1}}
+body.in-room #zoneBanner,body.in-room #ruler{display:none!important}

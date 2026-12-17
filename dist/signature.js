@@ -7,7 +7,8 @@
 const W=window.__wild,THREE=window.THREE
 if(!W||!THREE)return
 const lin=c=>new THREE.Color(c).convertSRGBToLinear()
-const toon=(c,o={})=>{const m=new THREE.MeshToonMaterial({color:lin(c),gradientMap:W.toonRamp||null,...o});return W.styleToon?W.styleToon(m,false,true):m}
+// physically based, not toon: crisp highlights and reflections instead of a clay look
+const toon=(c,o={})=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.5,metalness:0,...o})
 const glow=(c,i=1)=>new THREE.MeshBasicMaterial({color:lin(c).multiplyScalar(i),toneMapped:false})
 const mesh=(g,m,cast=true)=>{const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;return o}
 const KR='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif'
