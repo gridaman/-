@@ -43,8 +43,8 @@ export async function wikiBook(q){
 }
 export async function searchBooks(q){
  let n=q.replace(/[ -]/g,''),isbn=/^(\d{13}|\d{9}[\dX])$/i.test(n)
- let tasks=[get(base+'/search.json?limit=6&'+(isbn?'isbn=':'title=')+enc(isbn?n:alias[q]||q)+(q==='코스모스'?'&author=Carl%20Sagan':'')).then(d=>d.docs.map(v=>({t:v.title,a:v.author_name?.join(', ')||'',key:v.key,source:'Open Library',url:base+v.key,cover:v.cover_i&&'https://covers.openlibrary.org/b/id/'+v.cover_i+'-M.jpg'}))).catch(()=>[]),
- get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(isbn?'isbn:'+n:q)).then(d=>d.items.map(({volumeInfo:v})=>({t:v.title,a:v.authors?.join(', ')||'',summary:clean(v.description),tags:v.categories?.join(', ')||'',url:v.infoLink,source:'Google Books',cover:v.imageLinks?.thumbnail?.replace('http:','https:')}))).catch(()=>[])]
+ let tasks=[get(base+'/search.json?limit=6&'+(isbn?'isbn=':'title=')+enc(isbn?n:alias[q]||q)+(q==='코스모스'?'&author=Carl%20Sagan':'')).then(d=>d.docs.map(v=>({t:v.title,a:v.author_name?.join(', ')||'',key:v.key,source:'Open Library',url:base+v.key,pages:v.number_of_pages_median||0,cover:v.cover_i&&'https://covers.openlibrary.org/b/id/'+v.cover_i+'-M.jpg'}))).catch(()=>[]),
+ get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(isbn?'isbn:'+n:q)).then(d=>d.items.map(({volumeInfo:v})=>({t:v.title,a:v.authors?.join(', ')||'',summary:clean(v.description),tags:v.categories?.join(', ')||'',url:v.infoLink,pages:v.pageCount||0,source:'Google Books',cover:v.imageLinks?.thumbnail?.replace('http:','https:')}))).catch(()=>[])]
  if(!isbn&&/[가-힣]/.test(q))tasks.unshift(wikiBook(q).catch(()=>null))
  return (await Promise.all(tasks)).flat().filter(o=>o?.t).slice(0,10)
 }

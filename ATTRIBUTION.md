@@ -27,3 +27,8 @@ Bibliographic data and descriptions are fetched on demand from Open Library, Goo
 
 The generated height data in height.js comes from the Three.js r170 terrain example, adapted to use a local per-sentence seed. See dist/THREE-LICENSE.txt (MIT).
 https://github.com/mrdoob/three.js/blob/r170/examples/webgl_geometry_terrain.html
+
+## Interface polish
+
+- UI styling (`dist/ui.css`) follows the unslop skill by Damir Sokolovsky (@heydamir), https://github.com/heydamir/unslop, CC BY 4.0.
+- Pretendard font by Kil Hyung-jin, SIL Open Font License 1.1, served from jsDelivr.
