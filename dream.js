@@ -17,7 +17,7 @@ function url(name){
 function template(name){
  if(!templates[name])templates[name]=new Promise((ok,no)=>loader.load(url(name),f=>{
   const root=f.scene
-  root.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(x=>{if(x.map)x.map.anisotropy=2;if(x.transparent||x.alphaTest)x.side=THREE.DoubleSide})}})
+  root.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(x=>{if(x.map)x.map.anisotropy=Math.min(8,W.renderer.capabilities.getMaxAnisotropy());if(x.transparent||x.alphaTest)x.side=THREE.DoubleSide})}})
   const box=new THREE.Box3().setFromObject(root)
   ok({root,box,size:box.getSize(new THREE.Vector3()),centre:box.getCenter(new THREE.Vector3())})
  },undefined,no))
@@ -246,15 +246,18 @@ const villageGroups=new Set()
 window.composeBuilding=async function(book){
  const r=seeded(book.t+'|'+(book.a||''))
  const key=book.k||FROM_RULE[book.design?.id]||'farmhouse'
- const c={hue:HUE[book.design?.hue]||'blue',r,grow:.62+.38*Math.max(0,Math.min(100,book.p))/100}
+ const level=window.bookLevel?window.bookLevel(book.p):0
+ const c={hue:HUE[book.design?.hue]||'blue',r,level,grow:[.56,.68,.78,.88,.96,1.06][level]||1}
  const g=new THREE.Group()
  const main=await (RECIPES[key]||RECIPES.farmhouse)(g,c)
  await surroundings(g,c,book.kp)
  const s=main?main.userData.size:new THREE.Vector3(10,10,10)
+ if(window.dressBuilding)await window.dressBuilding(g,book,c,main,s).catch(e=>console.warn('dress',e))
  villageGroups.add(g)
- return {group:g,hx:s.x/2,hz:s.z/2+(main?main.position.z:0)*0,height:s.y,name:NAMES[key]||'책의 집'}
+ return {group:g,hx:s.x/2,hz:s.z/2,height:s.y,name:NAMES[key]||'책의 집',level,main}
 }
 window.conceptName=k=>NAMES[k]||'책의 집'
+window.__dream={put,template,drift,sparkle,seeded,ring,animate,spriteTex}
 window.conceptFromRule=id=>FROM_RULE[id]
 
 // ───────────────────────── shared mood (sky, light, fog) applied after trail.js each frame
