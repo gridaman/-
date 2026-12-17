@@ -226,3 +226,37 @@ small.empty{display:block;margin:4px 0 12px;line-height:1.6}
 .sact svg{width:16px;height:16px}
 #find{padding:10px 14px;font-size:14px}
 @media (max-width:640px){.sbook{flex-wrap:wrap}.sact{width:100%;justify-content:flex-end}#find{font-size:0;gap:0}}
+
+/* ── progress: one big level, five steps */
+.lvhero{display:flex;align-items:baseline;gap:12px;margin:8px 0 12px}
+.lvhero b{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums}
+.lvhero span{font-size:18px;font-weight:600;color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.steps i{display:block;width:auto;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--moss) var(--f),var(--raised) var(--f))}
+.pnext{display:block;margin:8px 0 20px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.pageform{display:flex;align-items:center;gap:12px}
+.pageform .line{gap:8px;align-items:center}
+.pageform input{width:6.5em;margin:0}
+#pof{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#pquick{margin:12px 0 16px}
+
+/* ── village map: the one place the chrome gives way to colour */
+#map{position:fixed;inset:0;z-index:20;background:#1d1a24;color:#efe9de;display:flex;flex-direction:column;animation:sheet .3s var(--ease)}
+#map header{position:static;display:flex;align-items:baseline;gap:12px;padding:20px 24px;pointer-events:auto}
+#map header b{font-size:20px}
+#map header span{font-size:13px;color:#aaa398}
+#map header button{margin-left:auto;background:#2a2633;color:#efe9de;border-color:rgba(255,255,255,.08);box-shadow:none}
+#map svg{flex:1;width:100%;height:100%;padding:0 16px 24px}
+#map .zone{cursor:pointer}#map .zone rect{opacity:.88;transition:opacity .15s var(--ease)}#map .zone:hover rect{opacity:1}
+#map .zname{font:700 22px var(--font);fill:#1d1a24;text-anchor:middle}
+#map .zcount{font:500 13px var(--font);fill:#1d1a24;opacity:.7;text-anchor:middle}
+#map .road{fill:none;stroke:#efe9de;stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;opacity:.75}
+#map .pin{cursor:pointer}
+#map .pinbg{fill:#fdfbf7;stroke:#1d1a24;stroke-width:2}
+#map .pin:hover .pinbg{fill:#fff2c4}
+#map .pinlv{font:700 11px var(--font);fill:#fff;text-anchor:middle}
+#map .pint{font:700 13px var(--font);fill:#1d1a24;text-anchor:middle;paint-order:stroke;stroke:#fdfbf7;stroke-width:4px}
+#map .pins{font:500 11px var(--font);fill:#1d1a24;opacity:.8;text-anchor:middle}
+#map .me circle{fill:var(--accent);stroke:#fff;stroke-width:3}#map .me text{font:700 12px var(--font);fill:#fff;text-anchor:middle}
+#mapBtn{padding:10px 14px;font-size:14px}
+@media (max-width:640px){#mapBtn{font-size:0;gap:0}}
