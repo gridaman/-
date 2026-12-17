@@ -12,6 +12,7 @@ function url(name){
  const [pack,file]=name.split('/')
  if(pack==='q')return 'assets/quaternius-nature/'+file+'.gltf'
  if(pack==='ph')return 'ph/'+file+'/'+file+'.gltf'
+ if(pack==='tm')return 'assets/three-models/'+file+'.glb'
  if(pack==='dungeon')return 'kit2/dungeon/'+file+(GLB.has(file)?'.glb':'.gltf.glb')
  return 'kit2/'+pack+'/'+file+'.gltf'
 }
@@ -401,7 +402,7 @@ window.enterRoom=async function(book,opts={}){
  await Promise.all([shell(g,spec.shell,tint),
   put(g,'ph/painted_wooden_shelves',-9.2,5.4,{s:S,ry:Math.PI/2}),
   put(g,'ph/Shelf_01',9.3,5.6,{s:S,ry:-Math.PI/2}),
-  put(g,'ph/ArmChair_01',5.2,2.2,{s:S,ry:-.55}),
+  put(g,'tm/SheenChair',5.2,2.2,{w:2.9,ry:-.55}),
   put(g,'ph/Rockingchair_01',2.2,3.8,{s:S,ry:-.25}),
   put(g,'ph/Lantern_01',7.8,3.8,{s:S*2.2}),
   put(g,'ph/potted_plant_04',-8.6,-5.6,{s:S*1.3}),
