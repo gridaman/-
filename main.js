@@ -207,7 +207,7 @@ function detail(b,i){
  const m=document.createElement('small');m.style.color='#7a6656';m.textContent=[c.name,c.at&&new Date(c.at).toLocaleDateString('ko-KR'),c.done&&'★ 완성한 문장'].filter(Boolean).join(' · ')||'아직 이 문장의 세계에 가 보지 않았어요';box.append(m)
  const note=document.createElement('textarea');note.rows=3;note.placeholder='이 문장에서 떠오른 내 생각을 남겨 보세요';note.value=c.note||'';note.oninput=()=>key&&play().saveCard(key,{note:note.value.trim()});box.append(note)
  row('문장 세계로 가기',()=>enter(b,i))
- row('카드 이미지로 저장',async()=>{const url=await play().cardImage(b,q);const a=document.createElement('a');a.href=url;a.download='책마을-'+b.t.replace(/[\\/:*?"<>|]/g,'')+'-'+(i+1)+'.jpg';a.click();toast('문장 카드를 저장했어요')})
+ row('카드 이미지 만들기',async()=>{const url=await play().cardImage(b,q);let im=$('cardOut');if(!im){im=new Image;im.id='cardOut';im.alt='문장 카드';im.style.cssText='width:100%;border-radius:14px;margin-top:10px';const h=document.createElement('small');h.textContent='이미지를 길게 누르거나 우클릭해 저장하세요';$('cardView').append(im,h)}im.src=url;im.scrollIntoView({behavior:'smooth'});try{const a=document.createElement('a');a.href=url;a.download='책마을-'+b.t.replace(/[\\/:*?"<>|]/g,'')+'-'+(i+1)+'.jpg';a.click()}catch{}})
  row('문장 도감으로',()=>gallery())
  row('문장 삭제',()=>{show('문장을 삭제할까요?');row('삭제하기',()=>{b.q.splice(i,1);refresh();gallery()})})
 }
