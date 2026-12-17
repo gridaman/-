@@ -287,6 +287,8 @@ window.dressBuilding=async function(g,book,c,main,s,scene,key){
   const used=[],take=need=>{const k=free.findIndex(([x,z])=>used.every(([u,v])=>Math.hypot(x-u,z-v)>need));if(k<0)return null;const p=free.splice(k,1)[0];used.push(p);return p}
   // props are modelled in true metres; the village is drawn at about 1.8x (the avatar is 4.6 m)
   const K=1.8,plan=[['tall',[0,0,1,2,2,3][L],3.4],['mid',[0,1,1,2,3,3][L],3],['light',[0,1,2,2,3,4][L],2.2],['small',[1,2,4,5,6,8][L],1.9]]
+  // a book with a three.js showcase model gets it as the plot's centrepiece from the first level
+  if(SET?.hero){const p=take(4.2);if(p)jobs.push(Promise.resolve(BP.make(SET.hero)).then(o=>{if(!o)return;o.position.set(p[0],B,p[1]);o.rotation.y=Math.atan2(-p[0],8-p[1]);g.add(o)}).catch(()=>null))}
   if(SET)for(const [kind,n,gap] of plan)for(let i=0;i<n;i++){const p=take(gap),list=SET[kind]||SET.small;if(!p)break;const spec=list[(i+Math.floor(r()*list.length))%list.length]
    jobs.push(Promise.resolve(BP.make(spec)).then(o=>{if(!o)return;o.scale.multiplyScalar(spec.model?1:K);o.position.set(p[0],B,p[1]);o.rotation.y=r()*Math.PI*2;o.userData.anim=(dt,t)=>BP.animate(o,t);g.add(o)}).catch(e=>console.warn('prop',e)))}}
  // the book's own signature piece, chosen from what it is about; clear the concept props from its spot first

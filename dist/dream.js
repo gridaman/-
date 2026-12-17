@@ -6,6 +6,7 @@
 const W=window.__wild
 if(!W||!window.THREE)return
 const THREE=window.THREE,loader=new THREE.GLTFLoader(),tex=new THREE.TextureLoader()
+if(THREE.DRACOLoader)loader.setDRACOLoader(new THREE.DRACOLoader().setDecoderPath('assets/draco/'))
 const GLB=new Set(['chest','chest_gold','floor_tile_big_spikes','wall_doorway','wall_doorway_scaffold'])
 const templates={}
 function url(name){
@@ -427,8 +428,8 @@ window.enterRoom=async function(book,opts={}){
   const pl=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.05,.5,48),new THREE.MeshStandardMaterial({color:new THREE.Color(book.c||'#c88').lerp(new THREE.Color(0x1d1f26),.55),roughness:.35,metalness:.2}));pl.position.y=.25;pl.castShadow=pl.receiveShadow=true;sg.add(pl)
   const mini=new THREE.Group();mini.position.y=.5;mini.scale.setScalar(.42);sg.add(mini);window.bookSignature(mini,book,{B:0,cx:0,cz:0,top:3,sideX:0,backZ:0,seaX:0});if(sig==='cosmos'&&window.buildObservatory){const ob=window.buildObservatory(mini,{grow:.8});ob.position.set(0,0,0)}
   const spot=new THREE.SpotLight(0xfff2dc,1.4,14,.5,.6,1.5);spot.position.set(0,8,1);spot.target=sg;sg.add(spot)}
- if(BP){const set=BP.set(sig),spots=[['tall',-8.4,-5.4],['mid',8.2,-5.2],['small',2.4,3.6],['light',7.8,3.9],['small',-1.8,-2],['mid',-8.3,3.6]]
-  spots.forEach(([kind,x,z],i)=>{const list=set[kind]||set.small,spec=list[i%list.length]
+ if(BP){const set=BP.set(sig),spots=[['tall',-8.4,-5.4],[set.hero?'hero':'mid',8.2,-5.2],['small',2.4,3.6],['light',7.8,3.9],['small',-1.8,-2],['mid',-8.3,3.6]]
+  spots.forEach(([kind,x,z],i)=>{const list=kind==='hero'?[set.hero]:set[kind]||set.small,spec=list[i%list.length]
    later.push(Promise.resolve(BP.make(spec)).then(o=>{if(!o)return;if(!spec.model)o.scale.multiplyScalar(1.8);o.position.set(x,0,z);o.rotation.y=(i*1.7)%6.28;o.userData.anim=(dt,t)=>BP.animate(o,t);g.add(o)}).catch(()=>null))})}
  await shell(g,spec.shell,tint)
  // writing desk with the reading journal

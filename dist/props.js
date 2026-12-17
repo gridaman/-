@@ -33,6 +33,7 @@ function crate(w=.9){return G(rbox(w,w*.8,w,.03,std('#9a7048',WOOD)),...[-1,1].m
 // ── per book
 const P={
  cosmos:{
+  hero:{model:'tm/PrimaryIonDrive',w:6.5},
   tall:[()=>{// brass telescope on a tripod, pointed at the sky
    const g=new THREE.Group(),legM=std('#3a2a1e',WOOD);for(let i=0;i<3;i++){const a=i/3*Math.PI*2,l=cyl(.04,.05,2.3,legM,8);l.position.set(Math.cos(a)*.45,1.1,Math.sin(a)*.45);l.rotation.set(Math.sin(a)*.2,0,-Math.cos(a)*.2);g.add(l)}
    const head=new THREE.Group();head.position.y=2.25;head.rotation.z=-.65;g.add(head)
@@ -49,6 +50,7 @@ const P={
    ()=>{const g=G(cyl(.18,.24,.5,std('#2b2d33',IRON)));g.children[0].position.y=.25;const p=M(new THREE.SphereGeometry(.34,28,18),std('#d98c5a',{r:.6}));p.position.y=.85;g.add(p);const ring=M(new THREE.RingGeometry(.45,.66,40),std('#e9d3a8',{r:.5,ds:true}));ring.rotation.x=Math.PI/2.3;ring.position.y=.85;g.add(ring);return g},
    ()=>bookStack(3,2)]},
  dna:{
+  hero:{model:'tm/gears',w:3.4},
   tall:[{model:'q/CommonTree_3',h:5.2},()=>{const g=new THREE.Group(),a=std('#5fa8ff',{r:.25,m:.1}),b=std('#ff7f6e',{r:.25,m:.1}),geo=new THREE.SphereGeometry(.13,14,10)
    for(let i=0;i<16;i++){const t=i/16*Math.PI*3,y=.5+i*.16;g.add(M(geo,a,Math.cos(t)*.45,y,Math.sin(t)*.45),M(geo,b,-Math.cos(t)*.45,y,-Math.sin(t)*.45));if(i%2===0){const r=cyl(.025,.025,.9,std('#e9e4da'),6);r.rotation.z=Math.PI/2;r.rotation.y=-t;r.position.y=y;g.add(r)}}
    const base=cyl(.5,.6,.3,std('#e9e4da',{r:.4}));base.position.y=.15;g.add(base);g.userData.spin=.4;return g}],
@@ -107,6 +109,7 @@ const P={
    const g=new THREE.Group(),w=std('#8a6440',WOOD);[-.5,.5].forEach(r=>{const o=G(cyl(.035,.035,2.2,w,8),rbox(.26,.6,.05,.02,w));o.children[1].position.y=-1.2;o.rotation.set(Math.PI/2-.05,0,r);o.position.y=.08;g.add(o)});return g},
    ()=>{const c=crate(.8);c.position.y=.32;const f=M(new THREE.SphereGeometry(.2,12,8),std('#5d7fa8',{r:.3,m:.2}));f.scale.set(2,.6,.6);f.position.set(0,.75,0);return G(c,f)}]},
  balloon:{
+  hero:{model:'tm/steampunk_camera',w:3.6},
   tall:[{model:'q/CommonTree_4',h:5.2},()=>{// signpost to far places
    const g=G(cyl(.07,.08,3.4,std('#6b4a30',WOOD)));g.children[0].position.y=1.7;['파리','리스본','교토','이스탄불'].forEach((n,i)=>{const b=M(new THREE.BoxGeometry(1.2,.32,.06),label(n,1.2,.32));b.position.set(.45,3-i*.48,0);b.rotation.y=(i%2?-1:1)*(.4+i*.3);b.translateX(.1);g.add(b)});return g}],
   mid:[()=>{// a small balloon tethered to the ground
@@ -135,6 +138,7 @@ const P={
    ()=>{const r=new THREE.Group(),stem=cyl(.02,.025,.6,std('#3f7a3a'),6);stem.position.y=.3;r.add(stem);for(let i=0;i<7;i++){const p=M(new THREE.SphereGeometry(.09,10,8),std(i<2?'#a81f30':'#d43a4c',{r:.45}));const a=i*.9;p.scale.set(.8,1.1,.5);p.position.set(Math.cos(a)*.05,.66,Math.sin(a)*.05);p.rotation.y=-a;r.add(p)}
     const dome=M(new THREE.SphereGeometry(.3,24,14,0,Math.PI*2,0,Math.PI/2),glass());dome.position.y=.6;const side=M(new THREE.CylinderGeometry(.3,.3,.6,24,1,true),glass());side.position.y=.3;r.add(dome,side);return r}]},
  wind:{
+  hero:{model:'tm/tennyson-bust',h:4.2},
   tall:[{model:'q/CommonTree_5',h:5.2},()=>{// stars strung over a post: 별 헤는 밤
    const g=G(cyl(.06,.08,4,std('#3a3f52',IRON)));g.children[0].position.y=2;for(let i=0;i<7;i++){const s=M(new THREE.OctahedronGeometry(.16,0),std('#fff3c4',{e:'#ffe08a',ei:2}));s.position.set(Math.cos(i)*.9,3.1+Math.sin(i*2)*.5,Math.sin(i)*.9);s.userData.spin=1;g.add(s);const w=cyl(.006,.006,.9,std('#888'),3);w.position.set(s.position.x/2,s.position.y+.2,s.position.z/2);w.lookAt(0,4,0);g.add(w)}return g}],
   mid:[()=>{// the well from 자화상: stone ring, water, a small roof

@@ -297,6 +297,7 @@ $('menu').onclick=()=>{
   ;(window.villageThemes||[]).forEach(t=>{const b=document.createElement('button');b.className='theme'+(window.villageTheme()===t.key?' on':'');b.dataset.k=t.key;b.innerHTML='<i></i><span></span>';b.lastChild.textContent=t.name;b.onclick=()=>{window.villageTheme(t.key);$('modal').close();toast('마을 배경을 '+t.name+'(으)로 바꿨어요')};$('themes').append(b)})}),MapIcon)
  ico(row('마을 처음 위치로',()=>{$('modal').close();loadTrail()}),Undo2)
  ico(row('처음 안내 다시 보기',()=>{$('modal').close();tour(inside?'room':'village',true)}),Compass)
+ ico(row('3D 모델 출처',()=>show('3D 모델 출처','<p class=sub>three.js 예제 모델을 빌려 썼어요.</p><p class=sub>마을 광장 「Littlest Tokyo」 glenatron (Glen Fox) · CC BY 4.0<br>코스모스 「Primary Ion Drive」 indierocktopus · CC BY 4.0<br>여행의 이유 「Steampunk Camera」 lumoize · CC BY 4.0<br>서시 테니슨 흉상 · Three D Scans<br>이기적 유전자 톱니바퀴 · three.js 예제</p><p class=sub><a href="assets/three-models/CREDITS.md" target=_blank rel=noopener>원본 링크와 라이선스 보기</a></p>')),Compass)
 }
 setTimeout(()=>$('hint').hidden=true,5500)
 $('leave').onclick=()=>room?village(room):goRoom(inside)
