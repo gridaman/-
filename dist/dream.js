@@ -706,6 +706,8 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
   drift(g,{count:60,w:14,d:14,h:12,y0:W.surfaceY(x,z),x,z,sprite:'spark1',size:.8,color:'#fff1c2',add:true,vy:.3,bob:.4,sway:.3,twinkle:true,rand})}
  fires.forEach(([x,z])=>{const l=new THREE.PointLight(0xff6a2a,2.2,34,1.6);l.position.set(x,W.surfaceY(x,z)+4,z);l.userData.anim=(dt,t)=>{l.intensity=1.6+Math.sin(t*9+x)*.5+Math.sin(t*23+z)*.3};g.add(l);drift(g,{count:120,w:10,d:10,h:16,y0:W.surfaceY(x,z),x,z,sprite:'spark1',size:1.1,color:'#ff8a3a',add:true,vy:3.5,sway:1.2,twinkle:true,rand})})
  kit.forEach(([n,x,z,o])=>{jobs.push(put(g,n,x,z,{...o,y:(o.y||0)+(W.surfaceY(x,z)||0)}))})
+ // the hand-modelled set of the landform(s) the sentence reads as, from the concept art (landmarks.js)
+ if(window.worldSet)Object.entries(P).filter(([k,v])=>k[0]!=='_'&&v>.3).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([k])=>{const s=window.worldSet(k,{Y:(x,z)=>W.surfaceY(x,z)||0,walk,night,wl:waterLevel,snow:snow>.25,seed:text});if(s)g.add(s)})
  }
  // Quaternius vegetation
  const weights={...P,...S,...F,wind:Wt.wind}
