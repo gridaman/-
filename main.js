@@ -1,3 +1,4 @@
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -214,12 +215,12 @@ end();if(b.q.length){let count=scene.children.length;motif(b.q[0],0,y+2.7,0,.74)
 label(b,h,b.t,x,.84,z+1.58,()=>enter(b));houses.push({b,h})
 }
 function label(b,h,title,x,y,z,fn){let el=document.createElement('button');el.textContent=title.length>14?title.slice(0,13)+'…':title;if(!b&&h){el.style.maxWidth="17vw";el.style.overflow="hidden";el.style.padding="6px"}if(b)el.insertAdjacentHTML('beforeend','<small><i style="--p:'+b.p+'%"></i>'+b.p+'%</small>');el.onclick=fn;$('labels').append(el);items.push({el,pos:new T.Vector3(x,y,z),h,fn})}
-function clear(){anim=[];mix.stopAllAction();mix.uncacheRoot(scene);$('story').hidden=true;keys={};for(let o of [...scene.children])if(o!==player&&!o.isLight){o.traverse(m=>{m.geometry?.dispose();if(m.material&&m.material!==mat)m.material.dispose()});scene.remove(o)}items=[];houses=[];$('labels').replaceChildren();target=null}
+function clear(){stop();anim=[];mix.stopAllAction();mix.uncacheRoot(scene);$('story').hidden=true;keys={};for(let o of [...scene.children])if(o!==player&&!o.isLight){o.traverse(m=>{m.geometry?.dispose();if(m.material&&m.material!==mat)m.material.dispose()});scene.remove(o)}items=[];houses=[];$('labels').replaceChildren();target=null}
 function refresh(){
 localStorage.grove=JSON.stringify(books);$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote))
 }
 function village(){
-clear();inside=null;seed=42;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
+clear();$('leave').hidden=true;inside=null;seed=42;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
 let list=[...books].sort((a,b)=>a.g.localeCompare(b.g)||a.a.localeCompare(b.a))
 let ordered=[];while(list.length){let b=list.shift();ordered.push(b);let j=list.findIndex(o=>o.g===b.g);if(j<0)j=list.findIndex(o=>o.a===b.a);if(j>=0)ordered.push(...list.splice(j,1))}
 lands=Math.max(1,Math.ceil(books.length/4));for(let j=-1;j<=lands;j++)land(-18*j)
@@ -227,7 +228,7 @@ ordered.forEach((b,i)=>house(b,i%2?5.5:-5.5,(i%4<2?-4.65:4.65)-18*Math.floor(i/4
 railway();player.position.set(0,.05,0);player.rotation.y=0;focus.set(0,1.53,0);setView(0);resize()
 }
 function enter(b,i=0){
-$('modal').close();clear();inside=b;current=i;refresh();$('home').lastChild.textContent='나가기'
+$('modal').close();clear();$('hint').hidden=true;$('leave').hidden=false;inside=b;current=i;refresh();$('home').lastChild.textContent='나가기'
 let q=b.q[i]||'',v=read(q);seed=v.hash%2147483646+1
 sky(v.night||v.rain,v.sun);particles(v.night,v.rain,v.snow)
 if(!v.night)clouds();if(v.sea)water()
@@ -262,15 +263,28 @@ $('angle').lastChild.textContent=['산책','눈높이','조감도'][n]
 }
 function resize(){r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.72?69:54;cam.updateProjectionMatrix()}
 window.onresize=resize
+const controls=new OrbitControls(cam,r.domElement)
+controls.enablePan=false
+controls.minDistance=3
+controls.maxDistance=44
+controls.minPolarAngle=.081
+controls.maxPolarAngle=Math.PI/2+.036
+function factor(){return mode===1?1:Math.max(1,(inside?.81:1.52)/(cam.aspect*(cam.fov>54?1.36:1)))}
+controls.addEventListener('change',()=>{
+ yaw=controls.getAzimuthalAngle()
+ pitch=Math.PI/2-controls.getPolarAngle()
+ dist=controls.getDistance()/factor()
+})
 function orbit(){
 let d=dist*(mode===1?1:Math.max(1,(inside?.81:1.52)/(cam.aspect*(cam.fov>54?1.36:1)))),v=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
-cam.position.copy(focus).addScaledVector(v,d);cam.lookAt(focus)
+controls.target.copy(focus);cam.position.copy(focus).addScaledVector(v,d);controls.update()
 for(let {h} of houses){let delta=h.position.clone().sub(focus);h.visible=pitch>.67||delta.dot(v)<Math.min(d-1.9,3.7)&&!(delta.dot(v)>0&&Math.abs(delta.x*Math.cos(yaw)-delta.z*Math.sin(yaw))<2.55)}
 }
-let last=0
+let last=0, taps={}
 function frame(time){
 let dt=Math.min(.05,(time-last)/1000);last=time
-let dx=(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),dz=(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0),p=player.position
+let down=k=>keys[k]||taps[k]>time?1:0
+let dx=Math.max(down('KeyD'),down('ArrowRight'))-Math.max(down('KeyA'),down('ArrowLeft')),dz=Math.max(down('KeyS'),down('ArrowDown'))-Math.max(down('KeyW'),down('ArrowUp')),p=player.position
 if(dx||dz){target=null;[dx,dz]=[dx*Math.cos(yaw)+dz*Math.sin(yaw),dz*Math.cos(yaw)-dx*Math.sin(yaw)]}
 if(target){dx=target.x-p.x;dz=target.z-p.z;if(Math.hypot(dx,dz)<.13){target=null;dx=dz=0}}
 let l=Math.hypot(dx,dz)
@@ -283,33 +297,55 @@ p.y=(inside?.2:.05)+(l?Math.abs(Math.sin(time*.012))*.18:Math.sin(time*.003)*.03
 if(!inside)focus.lerp(new T.Vector3(p.x,mode===2?0:1.53,p.z),.14)
 mix.update(dt);for(let f of anim)f(time*.001,dt)
 orbit();r.render(scene,cam)
-for(let {el,pos,h} of items){if(!el)continue;let v=pos.clone().project(cam);el.style.left=(1+v.x)*50+'%';el.style.top=(1-v.y)*50+'%';el.hidden=!h.visible||v.z>1||v.z<0||v.y>.82||v.y<-.84||Math.abs(v.x)>.93}
+for(let {el,pos,h} of items){if(!el)continue;let v=pos.clone().project(cam);el.style.left=(1+v.x)*50+'%';el.style.top=(1-v.y)*50+'%';el.hidden=(mode!==2&&Math.hypot(h.position.x-p.x,h.position.z-p.z)>4.5)||!h.visible||v.z>1||v.z<0||v.y>.82||v.y<-.84||Math.abs(v.x)>.93}
 requestAnimationFrame(frame)}
 const canvas=r.domElement
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);if(drag.size===1)moved=false;else moved=true}
-canvas.onpointermove=e=>{
-if(!drag.has(e.pointerId))return
-let [x,y]=drag.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y
-if(!moved&&Math.hypot(dx,dy)<4)return
-moved=true;drag.set(e.pointerId,[e.clientX,e.clientY])
-if(drag.size>1){let [a,b]=drag.values(),gap=Math.hypot(a[0]-b[0],a[1]-b[1]);if(prevGap&&gap)dist=T.MathUtils.clamp(dist*prevGap/gap,3,30);prevGap=gap;return}
-yaw-=dx*.008;pitch=T.MathUtils.clamp(pitch+dy*.006,-.036,1.49)
-}
-canvas.onpointercancel=()=>{drag.clear();prevGap=0}
+canvas.tabIndex=0
+canvas.setAttribute('aria-label','책마을 산책 · WASD 또는 방향키로 이동')
+canvas.onpointerdown=e=>{canvas.focus({preventScroll:true});drag.set(e.pointerId,[e.clientX,e.clientY]);moved=drag.size>1}
+canvas.onpointermove=e=>{let start=drag.get(e.pointerId);if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)moved=true}
+canvas.onpointercancel=()=>drag.clear()
 canvas.onpointerup=e=>{drag.delete(e.pointerId);prevGap=0;if(moved)return
 ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
 let obj=ray.intersectObjects(items.map(i=>i.h).filter(h=>h?.visible))[0];if(obj)return items.find(i=>i.h===obj.object.parent||i.h===obj.object.parent.parent)?.fn()
 target=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3)}
-canvas.onwheel=e=>{e.preventDefault();dist=T.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),3,30)}
 $('angle').onclick=()=>setView((mode+1)%3)
 $('plus').onclick=()=>dist=Math.max(3,dist*.82);$('minus').onclick=()=>dist=Math.min(30,dist*1.22)
 $('home').onclick=()=>village()
-window.onkeydown=e=>{if($('modal').open)return;keys[e.key.toLowerCase()]=1;if(e.key==='Escape'&&inside)village();if(e.key==='Enter'){let nearest=houses.find(({h})=>h.position.distanceTo(player.position)<4);if(nearest)enter(nearest.b)}}
-window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>keys={}
+const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'])
+function keyCode(e){return e.code&&e.code!=='Unidentified'?e.code:({'ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD',w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD'})[e.key.toLowerCase()]||e.key}
+function stop(){keys={};taps={};target=null}
+window.addEventListener('keydown',e=>{
+ if($('modal').open||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable]'))return
+ let code=keyCode(e)
+ if(movement.has(code)){
+  e.preventDefault();target=null
+  if(!keys[code])taps[code]=performance.now()+110
+  keys[code]=1
+  $('hint').hidden=true
+  return
+ }
+ if(e.key==='Escape'&&inside)village()
+ if(e.key==='Enter'&&!e.target.closest?.('button')){let nearest=houses.find(({h})=>h.position.distanceTo(player.position)<4);if(nearest)enter(nearest.b)}
+},true)
+window.addEventListener('keyup',e=>delete keys[keyCode(e)],true)
+window.addEventListener('blur',stop)
+document.addEventListener('visibilitychange',stop)
+$('modal').addEventListener('close',()=>canvas.focus({preventScroll:true}))
+$('menu').onclick=()=>{
+ show('책마을')
+ for(let id of ['shelf','notes','info']){
+ let el=row(id==='shelf'?'내 서재 · '+books.length+'권':id==='notes'?'문장함 · '+books.reduce((sum,b)=>sum+b.q.length,0)+'개':'조작 방법',() => $(id).click())
+ el.prepend(createElement(icons[$(id).dataset.i]))
+ }
+ row('마을 처음 위치로',()=>{$('modal').close();village()})
+}
+setTimeout(()=>$('hint').hidden=true,5500)
+$('leave').onclick=()=>village()
 village();frame(0)
 let timer
 function toast(t){clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()=>$('tip').textContent='',3000)}
-function show(title,html=''){keys={};$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
+function show(title,html=''){stop();$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close()
 function row(text,fn,parent=$('body')){let e=document.createElement('button');e.className='row';e.textContent=text;e.onclick=fn;parent.append(e);return e}
 $('info').onclick=()=>show('책마을 산책법','<p>화면을 드래그해 둘러보고 휠이나 두 손가락으로 확대하세요. 카메라 버튼으로 산책, 눈높이, 조감도를 바꿔 보세요. 길을 누르거나 방향키 또는 WASD로 모리를 움직여요. 집을 누르면 문장 전시실이 열려요. 집 안의 제목을 눌러 진도를 바꿔 보세요.</p><p>책을 읽을수록 벽이 자라고 35%에 지붕, 50%에 차양, 완독하면 깃발이 생겨요. 같은 장르를 우선으로, 같은 작가의 집도 가까이 배치해요.</p><p>다른 창에서 선택한 글을 오른쪽 아래 모리에게 끌어 놓으세요. 문장 속 단어에 따라 상징과 배경이 달라져요. 전시실에서 양옆 버튼으로 풍경을 넘겨 보세요.</p><p>처음 네 권과 문장은 예시입니다. 기록은 이 브라우저에만 저장돼요.</p>')
