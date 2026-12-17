@@ -342,3 +342,69 @@ header #mapBtn,header #find,#buddy{display:none!important}
 #coach .next{background:var(--accent);color:#fff}
 header button,header #marks,header #marks *{white-space:nowrap}
 @media (max-width:640px){header #add{font-size:0;gap:0;padding:10px 12px}header #marks{gap:6px;padding:6px 10px}}
+
+/* ── reading quests as a card game */
+#qgame{position:fixed;inset:0;z-index:25;background:rgba(28,22,18,.42);display:grid;place-items:center;padding:16px;animation:fadein .2s var(--ease)}
+@keyframes fadein{from{opacity:0}}
+#qgame .qsheet{width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border-radius:24px;box-shadow:0 20px 60px rgba(20,14,8,.35);padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px}
+#qgame .qhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#qgame .qhead small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+#qgame .qhead b{font-size:18px;color:var(--ink)}
+#qgame .qx{border:0;background:var(--raised);color:var(--ink);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:none}
+#qgame .stamps{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#qgame .stamp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:10px;font-weight:600;line-height:1.2}
+#qgame .stamp i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:2px dashed var(--line);font:800 12px var(--font);font-style:normal;color:var(--muted);background:var(--card);transition:transform .2s var(--ease)}
+#qgame .stamp span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qgame .stamp.done i{border:0;background:var(--bc);color:#fff;font-size:16px;transform:rotate(-8deg)}
+#qgame .stamp.locked i{opacity:.55}
+#qgame .stamp.on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--bc)}
+#qgame .stamp.on span{color:var(--ink)}
+#qgame .stamp.quiz i{border-style:solid;border-color:var(--bc);color:var(--bc);font-size:16px}
+#qgame .stage{perspective:1000px;min-height:300px;display:grid}
+#qgame .qcard{position:relative;border-radius:20px;padding:22px 20px 18px;background:#fffdf7;border:1px solid var(--line);box-shadow:0 6px 0 rgba(60,40,20,.06);display:flex;flex-direction:column;gap:12px;animation:cardin .32s var(--ease);overflow:hidden}
+#qgame .qcard:before{content:'';position:absolute;inset:0 0 auto;height:6px;background:var(--bc)}
+@keyframes cardin{from{opacity:0;transform:translateY(14px) rotate(-1deg)}}
+#qgame .qcard.front{background:var(--bc);color:#fff;border:0;justify-content:center;align-items:center;text-align:center;min-height:300px;transition:transform .26s var(--ease)}
+#qgame .qcard.front:before{display:none}
+#qgame .qcard.front:after{content:'';position:absolute;inset:12px;border:2px solid rgba(255,255,255,.35);border-radius:14px;pointer-events:none}
+#qgame .qcard.front h3{font-size:30px;margin:0;color:#fff}
+#qgame .qcard.front p{margin:0;color:rgba(255,255,255,.88);font-weight:500}
+#qgame .qcard.front .tag{color:rgba(255,255,255,.75)}
+#qgame .qcard.front .primary{background:#fff;color:var(--bc)}
+#qgame .qcard.flip{transform:rotateY(90deg)}
+#qgame .qcard h3{margin:0;font-size:19px;line-height:1.4;color:var(--ink)}
+#qgame .qcard p{margin:0;font-size:14px;line-height:1.6;color:var(--muted);font-weight:500}
+#qgame .tag{font-size:12px;font-weight:700;color:var(--muted)}
+#qgame blockquote{margin:0;padding:12px 14px;border-radius:12px;background:var(--raised);font-size:15px;line-height:1.6;color:var(--ink);font-weight:600}
+#qgame .steps{display:flex;gap:5px}#qgame .steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}#qgame .steps i.d,#qgame .steps i.o{background:var(--bc)}#qgame .steps i.o{opacity:.55}
+#qgame .chips{display:flex;flex-wrap:wrap;gap:8px}
+#qgame .chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;box-shadow:none;transition:transform .12s var(--ease),background .12s}
+#qgame .chip:hover{transform:translateY(-2px);border-color:var(--bc)}
+#qgame .chip.on{background:var(--bc);border-color:var(--bc);color:#fff}
+#qgame .chip.right{background:#3f9a63;border-color:#3f9a63;color:#fff}
+#qgame .chip.wrong{background:#d65a4a;border-color:#d65a4a;color:#fff}
+#qgame .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#qgame .scale .chip{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;padding:10px 0}
+#qgame .scale .chip b{font-size:18px}#qgame .scale .chip small{font-size:11px;color:inherit;opacity:.75}
+#qgame textarea,#qgame input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 15px var(--font);background:var(--card);color:var(--ink);resize:none}
+#qgame textarea:focus,#qgame input:focus{outline:0;border-color:var(--bc)}
+#qgame .act{display:flex;justify-content:space-between;gap:8px;margin-top:auto}
+#qgame .primary{border:0;border-radius:14px;padding:12px 18px;font-size:15px;font-weight:700;background:var(--bc);color:#fff;box-shadow:none;margin-left:auto}
+#qgame .primary:disabled{opacity:.35}
+#qgame .back{border:0;background:none;color:var(--muted);font-weight:600;box-shadow:none}
+#qgame .seal{position:absolute;right:16px;top:16px;width:84px;height:84px;border-radius:50%;border:3px solid var(--bc);color:var(--bc);display:grid;place-items:center;text-align:center;font:800 13px/1.2 var(--font);padding:8px;transform:rotate(-14deg);opacity:.9;background:rgba(255,255,255,.6)}
+#qgame .seal:after{content:'';position:absolute;inset:4px;border-radius:50%;border:1px solid var(--bc)}
+#qgame .stamped .seal{animation:stampin .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stampin{0%{transform:scale(2.6) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(-14deg);opacity:.92}}
+#qgame .done h3,#qgame .stamped h3{padding-right:96px}
+#qgame .reward{color:var(--bc)!important;font-weight:700!important}
+#qgame .stamped blockquote{animation:cardin .4s .15s var(--ease) both}
+#qgame .qcard.locked{background:var(--raised)}
+#qgame .result{min-height:22px;color:var(--ink)!important;font-weight:600!important}
+#qgame .shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#qgame .qfoot{display:flex;justify-content:space-between;align-items:center}
+#qgame .ppl{border:0;background:var(--raised);color:var(--ink);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;box-shadow:none}
+#qgame .qprog{font-size:12px;color:var(--muted);font-weight:600}
+#qgame .front .primary{margin:8px auto 0}
+#qgame .qsheet{overflow-x:hidden}

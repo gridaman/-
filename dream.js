@@ -13,6 +13,7 @@ function url(name){
  if(pack==='q')return 'assets/quaternius-nature/'+file+'.gltf'
  if(pack==='ph')return 'ph/'+file+'/'+file+'.gltf'
  if(pack==='tm')return 'assets/three-models/'+file+'.glb'
+ if(pack==='chars')return 'kit2/chars/'+file+'.glb'
  if(pack==='dungeon')return 'kit2/dungeon/'+file+(GLB.has(file)?'.glb':'.gltf.glb')
  return 'kit2/'+pack+'/'+file+'.gltf'
 }
