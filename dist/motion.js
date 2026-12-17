@@ -28,11 +28,11 @@
  const flagClip=new THREE.AnimationClip('wave',1.6,[
   new THREE.NumberKeyframeTrack('.morphTargetInfluences[0]',[0,.4,.8,1.2,1.6],[1,0,0,1,1].map((v,i)=>[1,.5,0,.5,1][i])),
   new THREE.NumberKeyframeTrack('.morphTargetInfluences[1]',[0,.4,.8,1.2,1.6],[0,.5,1,.5,0])])
- function flag(d){const grp=new THREE.Group(),h=Math.max(8,d.h*.62)
+ function flag(d){const grp=new THREE.Group(),h=d.flagY!=null?5.5:Math.max(8,d.h*.62)
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,h,8),toon('#fbf7ee'));pole.position.y=h/2;grp.add(pole)
   const knob=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),toon('#f2c14e'));knob.position.y=h+.2;grp.add(knob)
   const f=new THREE.Mesh(flagGeometry(),toon(d.col,{side:THREE.DoubleSide,morphTargets:true}));f.position.y=h-1.2;f.castShadow=true;grp.add(f)
-  grp.position.set(d.x0+1.3,0,d.z0+1.3);grp.rotation.y=-.6;d.g.add(grp)
+  grp.position.set(d.x0+1.3,d.flagY||0,d.z0+1.3);grp.rotation.y=-.6;d.g.add(grp)
   play(f,flagClip,Math.random())}
 
  // ── birds and a horse from the three.js examples (Parrot, Flamingo, Stork, Horse by mirada, ro.me, CC BY-NC-SA 3.0).

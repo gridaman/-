@@ -103,24 +103,95 @@ window.readingQuests=QUESTS
 function questsOf(b){return b.quests||(b.quests={})}
 function questState(b){const L=window.bookLevel?.(b.p)??0,q=questsOf(b);return QUESTS.map(x=>({...x,done:!!q[x.id],open:L>=x.lv,ans:q[x.id]}))}
 window.questState=questState
-function quests(b){
- const st=questState(b),n=st.filter(x=>x.done).length
- show('읽기 퀘스트',`<p class=sub>『${esc(b.t)}』 · ${n} / ${QUESTS.length} 완료 · 레벨이 오르면 새 퀘스트가 열려요</p><div class=quests id=qlist></div><h3>인물 수첩</h3><div id=plist></div>`)
- st.forEach(x=>{const d=document.createElement('div');d.className='quest'+(x.done?' done':'')+(x.open?'':' locked')
-  d.innerHTML='<div class=qhead><b></b><small></small></div><p></p>';d.querySelector('b').textContent=x.title;d.querySelector('small').textContent=x.done?fmtDay(x.ans.at)+(x.ans.page?' · '+x.ans.page+'쪽':''):x.open?'열림':'Lv.'+x.lv+'에 열려요'
-  d.querySelector('p').textContent=x.done?x.ans.text:x.ask
-  if(x.id==='catch'&&x.open&&questsOf(b).question){const qq=document.createElement('small');qq.className='qback';qq.textContent='처음 남긴 질문: '+questsOf(b).question.text;d.append(qq)}
-  if(x.open&&!x.done)entryForm(d,x.id==='catch'&&questsOf(b).question?'그 질문에 지금 답하며, 건진 것 한 줄':x.ask,(t,pg)=>{
-   questsOf(b)[x.id]={at:Date.now(),text:t,page:pg}
-   if(x.id==='person'){const name=t.split(/[ ,:·\-—(]/)[0].slice(0,12);b.people=[{name,note:t,at:Date.now()},...(b.people||[])]}
-   b.log=[{at:Date.now(),text:'['+x.title+'] '+t,page:pg,quest:x.id},...(b.log||[])];touch(b);markDay();refresh();window.refreshRoomBoard?.(b)
-   const done=QUESTS.filter(q=>questsOf(b)[q.id]).length;toast(x.title+' 퀘스트 완료 · '+done+' / '+QUESTS.length);quests(b)},pageOf(b))
-  $('qlist').append(d)})
+// Reading quests as a card game: one card at a time, flipped open, answered in one or two small taps,
+// then stamped. Every stamp also adds a piece to the book's street corner in the village.
+const PLAY={
+ first:{hint:'첫 장을 넘긴 마음을 기록해요',steps:[{type:'chips',key:'mood',ask:'이 책의 첫 느낌은?',opts:['설렘','궁금함','낯섦','편안함','먹먹함','웃김','어려움','지루함']},{type:'text',key:'text',ask:'왜 그렇게 느꼈는지 한 줄로',ph:'예: 첫 문장부터 …',optional:true}]},
+ person:{hint:'책 속 한 사람을 수첩에 붙잡아 둬요',steps:[{type:'input',key:'name',ask:'가장 마음이 쓰이는 인물은?',ph:'인물 이름 (저자도 좋아요)'},{type:'chips',key:'feel',ask:'그 인물에게 나는…',opts:['응원해요','궁금해요','불편해요','닮았어요','안쓰러워요']},{type:'text',key:'text',ask:'그 인물을 한 줄로 소개해요',ph:'예: 늘 길을 묻는 사람',optional:true}]},
+ question:{hint:'읽으며 생긴 질문 하나를 남겨요',steps:[{type:'starter',key:'start',ask:'어떤 질문으로 시작할까요?',opts:['왜 …했을까?','만약 …였다면?','…는 무엇을 뜻할까?','나라면 어땠을까?']},{type:'text',key:'text',ask:'질문을 완성해요'}]},
+ against:{hint:'한 문장을 반대편에서 읽어 봐요',steps:[{type:'scale',key:'agree',ask:'이 문장에 얼마나 동의해요?'},{type:'text',key:'text',ask:'반대편 사람이라면 뭐라고 말할까요?'}]},
+ life:{hint:'책과 내 삶이 겹친 곳을 찾아요',steps:[{type:'chips',key:'what',ask:'이 책이 무엇을 떠올리게 했나요?',opts:['어떤 사람','어떤 장소','어떤 시절','내 선택','내 습관']},{type:'text',key:'text',ask:'그 이야기를 한 줄로'}]},
+ catch:{hint:'줄거리를 다시 보기 전에 먼저 떠올려요',steps:[{type:'recall',key:'answered',ask:'처음 남긴 질문, 지금은 답할 수 있나요?',opts:['답할 수 있어요','아직 모르겠어요']},{type:'text',key:'text',ask:'이 책에서 건진 것 한 줄'}]}
+}
+function compose(id,d){return id==='first'?d.mood+(d.text?' — '+d.text:''):id==='person'?d.name+' · '+d.feel+(d.text?' — '+d.text:''):id==='against'?'동의 '+d.agree+'/5 — '+d.text:id==='life'?d.what+' — '+d.text:id==='catch'?(d.answered?'('+d.answered+') ':'')+d.text:d.text}
+function quizFor(b){const qs=(b.q||[]).filter(q=>q.replace(/\s/g,'').length>=6);if(!qs.length)return null
+ const q=qs[Math.floor(Math.random()*qs.length)],words=q.split(/\s+/),cand=words.map((w,i)=>({w:w.replace(/[.,!?…"'“”‘’]/g,''),i})).filter(o=>o.w.length>=2)
+ if(!cand.length)return null
+ const pick=cand.sort((a,c)=>c.w.length-a.w.length)[Math.floor(Math.random()*Math.min(2,cand.length))]
+ const pool=[...new Set(books.flatMap(o=>o.q||[]).join(' ').split(/\s+/).map(w=>w.replace(/[.,!?…"'“”‘’]/g,'')).filter(w=>w.length>=2&&w!==pick.w)),'마음','시간','바다','사람','하늘','눈물','약속']
+ const opts=[pick.w];while(opts.length<3){const w=pool[Math.floor(Math.random()*pool.length)];if(!opts.includes(w))opts.push(w)}
+ opts.sort(()=>Math.random()-.5)
+ return {q,blank:words.map((w,i)=>i===pick.i?w.replace(pick.w,'＿＿＿'):w).join(' '),answer:pick.w,opts}}
+function quests(b,focus=null){
+ $('modal').close();document.getElementById('qgame')?.remove();stop()
+ const st=()=>questState(b)
+ let idx=focus!=null?focus:Math.max(0,st().findIndex(x=>x.open&&!x.done)),step=0,data={},flipped=false
+ if(idx<0)idx=0
+ const box=document.createElement('div');box.id='qgame';box.style.setProperty('--bc',b.c||'#b0492a')
+ box.innerHTML=`<div class=qsheet role=dialog aria-modal=true aria-label="읽기 퀘스트"><div class=qhead><div><small>읽기 퀘스트</small><b></b></div><button class=qx aria-label="닫기">닫기</button></div><div class=stamps></div><div class=stage></div><div class=qfoot><button class=ppl></button><span class=qprog></span></div></div>`
+ document.body.append(box);box.querySelector('.qhead b').textContent='『'+b.t+'』'
+ const close=()=>{box.remove();removeEventListener('keydown',key,true);if(inside)canvas.focus({preventScroll:true});else if(window.__questsChanged){window.__questsChanged=false;village(b)}}
+ const key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}}
+ addEventListener('keydown',key,true);box.querySelector('.qx').onclick=close;box.onclick=e=>{if(e.target===box)close()}
+ box.querySelector('.ppl').onclick=()=>{close();peopleBook(b)}
+ function stamps(){const nav=box.querySelector('.stamps');nav.replaceChildren()
+  st().forEach((x,i)=>{const s=document.createElement('button');s.className='stamp'+(x.done?' done':'')+(x.open?'':' locked')+(i===idx?' on':'');s.innerHTML='<i></i><span></span>';s.querySelector('span').textContent=x.title;s.querySelector('i').textContent=x.done?'✓':x.open?String(i+1):'Lv'+x.lv;s.onclick=()=>{idx=i;step=0;data={};flipped=false;draw()};nav.append(s)})
+  const z=document.createElement('button');z.className='stamp quiz'+(idx==='quiz'?' on':'');z.innerHTML='<i>?</i><span>빈칸 퀴즈</span>';z.onclick=()=>{idx='quiz';draw()};nav.append(z)
+  const n=st().filter(x=>x.done).length;box.querySelector('.qprog').textContent='도장 '+n+' / '+QUESTS.length+(b.quiz?' · 퀴즈 '+b.quiz+'회 정답':'')
+  box.querySelector('.ppl').textContent='인물 수첩 '+((b.people||[]).length)+'명'}
+ function card(cls,html){const stage=box.querySelector('.stage'),c=document.createElement('div');c.className='qcard '+cls;c.innerHTML=html;stage.replaceChildren(c);return c}
+ function draw(){stamps()
+  if(idx==='quiz')return quiz()
+  const x=st()[idx],P=PLAY[x.id]
+  if(!x.open){const c=card('locked',`<small class=tag>Lv.${x.lv}에 열려요</small><h3></h3><p></p><button class=primary>진도 기록하러 가기</button>`);c.querySelector('h3').textContent=x.title;c.querySelector('p').textContent='지금 Lv.'+(window.bookLevel?.(b.p)??0)+' · '+pageText(b)+' 읽었어요. 진도를 기록하면 이 카드가 열려요.';c.querySelector('button').onclick=()=>{close();progress(b)};return}
+  if(x.done){const c=card('done',`<small class=tag></small><h3></h3><blockquote></blockquote><div class=seal></div><p class=reward></p>`);c.querySelector('.tag').textContent=fmtDay(x.ans.at)+(x.ans.page?' · '+x.ans.page+'쪽':'');c.querySelector('h3').textContent=x.title;c.querySelector('blockquote').textContent=x.ans.text;c.querySelector('.seal').textContent=x.title;c.querySelector('.reward').textContent='마을의 건물에 '+(window.questReward?.(x.id)||'장식')+'이 달려 있어요';return}
+  if(!flipped){const c=card('front',`<small class=tag>퀘스트 ${idx+1}</small><h3></h3><p></p><button class=primary>카드 뒤집기</button>`);c.querySelector('h3').textContent=x.title;c.querySelector('p').textContent=P.hint;c.querySelector('button').onclick=()=>{c.classList.add('flip');setTimeout(()=>{flipped=true;draw()},260)};c.querySelector('button').focus();return}
+  const S=P.steps[step],c=card('play',`<div class=steps></div><h3></h3><div class=body></div><div class=act><button class=back>이전</button><button class=primary>다음</button></div>`)
+  c.querySelector('.steps').innerHTML=P.steps.map((_,i)=>`<i class="${i<step?'d':i===step?'o':''}"></i>`).join('');c.querySelector('h3').textContent=S.ask
+  const body=c.querySelector('.body'),next=c.querySelector('.primary'),back=c.querySelector('.back');back.hidden=step===0;back.onclick=()=>{step--;draw()}
+  const last=step===P.steps.length-1;next.textContent=last?'도장 찍기':'다음'
+  const ok=()=>{next.disabled=!(S.optional||(data[S.key]!=null&&String(data[S.key]).trim()))};
+  if(S.type==='chips'||S.type==='recall'){
+   if(S.type==='recall'){const prev=questsOf(b).question;if(!prev){step++;return draw()}const qq=document.createElement('blockquote');qq.textContent=prev.text;body.append(qq)}
+   const wrap=document.createElement('div');wrap.className='chips';S.opts.forEach(o=>{const e=document.createElement('button');e.className='chip'+(data[S.key]===o?' on':'');e.textContent=o;e.onclick=()=>{data[S.key]=o;sfxTap();if(!last){step++;draw()}else{wrap.querySelectorAll('.chip').forEach(z=>z.classList.toggle('on',z===e));ok()}};wrap.append(e)});body.append(wrap)}
+  if(S.type==='scale'){const s=(b.q||[])[Math.floor(Math.random()*(b.q||[]).length)]||b.summary?.slice(0,60)||'이 책이 말하려는 것';data.sentence=data.sentence||s
+   const qq=document.createElement('blockquote');qq.textContent=data.sentence;body.append(qq)
+   const row=document.createElement('div');row.className='scale';['전혀','조금','반반','꽤','완전히'].forEach((t,i)=>{const e=document.createElement('button');e.className='chip'+(data.agree===i+1?' on':'');e.innerHTML='<b></b><small></small>';e.firstChild.textContent=i+1;e.lastChild.textContent=t;e.onclick=()=>{data.agree=i+1;sfxTap();step++;draw()};row.append(e)});body.append(row)}
+  if(S.type==='starter'){const wrap=document.createElement('div');wrap.className='chips';S.opts.forEach(o=>{const e=document.createElement('button');e.className='chip';e.textContent=o;e.onclick=()=>{data.text=o.replace('…','');data.start=o;sfxTap();step++;draw()};wrap.append(e)});body.append(wrap);next.disabled=false;next.onclick=()=>{data.start='직접';step++;draw()};next.textContent='직접 쓸게요';return}
+  if(S.type==='input'||S.type==='text'){const f=document.createElement(S.type==='input'?'input':'textarea');f.placeholder=S.ph||(x.id==='question'?'예: 왜 그는 떠나야만 했을까?':'한 줄이면 충분해요');f.value=data[S.key]||'';if(S.type==='text')f.rows=3;f.oninput=()=>{data[S.key]=f.value;ok()};body.append(f);setTimeout(()=>{f.focus();const n=f.value.length;f.setSelectionRange?.(n,n)},30)
+   f.onkeydown=e=>{if(e.key==='Enter'&&(S.type==='input'||e.metaKey||e.ctrlKey)){e.preventDefault();if(!next.disabled)next.click()}}}
+  ok()
+  next.onclick=()=>{if(!last){step++;return draw()}finish(x)}
+ }
+ function finish(x){const text=compose(x.id,data).trim(),pg=pageOf(b)
+  questsOf(b)[x.id]={at:Date.now(),text,page:pg,data:{...data}}
+  if(x.id==='person'&&data.name)b.people=[{name:data.name.trim().slice(0,16),note:(data.feel||'')+(data.text?' · '+data.text:''),at:Date.now()},...(b.people||[])]
+  b.log=[{at:Date.now(),text:'['+x.title+'] '+text,page:pg,quest:x.id},...(b.log||[])];touch(b);markDay();refresh();window.refreshRoomBoard?.(b);window.__questsChanged=true
+  const c=card('stamped',`<h3></h3><blockquote></blockquote><div class=seal></div><p class=reward></p><button class=primary>다음 카드</button>`)
+  c.querySelector('h3').textContent=x.title;c.querySelector('blockquote').textContent=text;c.querySelector('.seal').textContent=x.title
+  c.querySelector('.reward').textContent='마을의 건물에 '+(window.questReward?.(x.id)||'장식')+'이 생겼어요'
+  play()?.sfx?.level?.();stamps()
+  const nx=st().findIndex(q=>q.open&&!q.done),btn=c.querySelector('button')
+  if(nx<0){btn.textContent=(b.q||[]).length?'빈칸 퀴즈 하기':'닫기';btn.onclick=()=>{if((b.q||[]).length){idx='quiz';draw()}else close()}}
+  else btn.onclick=()=>{idx=nx;step=0;data={};flipped=false;draw()}
+  btn.focus()}
+ function quiz(){const Q=quizFor(b)
+  if(!Q){const c=card('locked',`<small class=tag>빈칸 퀴즈</small><h3>먼저 문장을 남겨요</h3><p>남긴 문장에서 한 단어를 가리고 맞혀 보는 퀴즈예요. 문장이 생기면 열려요.</p><button class=primary>문장 남기기</button>`);c.querySelector('button').onclick=()=>{close();feed('',b)};return}
+  const c=card('play quizc',`<small class=tag>빈칸 퀴즈 · 내가 남긴 문장</small><h3>빈칸에 들어갈 말은?</h3><blockquote></blockquote><div class=chips></div><p class=result></p><div class=act><button class=primary hidden>한 번 더</button></div>`)
+  c.querySelector('blockquote').textContent=Q.blank
+  Q.opts.forEach(o=>{const e=document.createElement('button');e.className='chip';e.textContent=o;e.onclick=()=>{c.querySelectorAll('.chips .chip').forEach(z=>{z.disabled=true;if(z.textContent===Q.answer)z.classList.add('right')})
+   if(o===Q.answer){b.quiz=(b.quiz||0)+1;touch(b);refresh();c.querySelector('.result').textContent='정답이에요. 이 문장, 잘 기억하고 있네요.';play()?.sfx?.done?.();stamps()}
+   else{e.classList.add('wrong');c.classList.add('shake');c.querySelector('.result').textContent='원래 문장: '+Q.q}
+   const again=c.querySelector('.act .primary');again.hidden=false;again.onclick=quiz;again.focus()};c.querySelector('.chips').append(e)})}
+ function sfxTap(){play()?.sfx?.pick?.(step+2)}
+ draw()
+}
+function peopleBook(b){
+ show('인물 수첩','<p class=sub>『'+esc(b.t)+'』 · 헷갈리는 인물을 이름과 한 줄로 적어 두면 읽다가 바로 찾아볼 수 있어요.</p><div id=plist></div>')
  const pl=$('plist'),people=b.people||[]
- if(!people.length){const e=document.createElement('small');e.className='empty';e.textContent='헷갈리는 인물을 이름과 한 줄로 적어 두면, 읽다가 바로 찾아볼 수 있어요.';pl.append(e)}
- people.forEach((p,k)=>{const d=document.createElement('div');d.className='entry person';d.innerHTML='<small></small><p></p><button class=x aria-label="지우기">지우기</button>';d.firstChild.textContent=p.name;d.children[1].textContent=p.note;d.lastChild.onclick=()=>{b.people.splice(k,1);touch(b);refresh();window.refreshRoomBoard?.(b);quests(b)};pl.append(d)})
+ people.forEach((p,k)=>{const d=document.createElement('div');d.className='entry person';d.innerHTML='<small></small><p></p><button class=x aria-label="지우기">지우기</button>';d.firstChild.textContent=p.name;d.children[1].textContent=p.note;d.lastChild.onclick=()=>{b.people.splice(k,1);touch(b);refresh();window.refreshRoomBoard?.(b);peopleBook(b)};pl.append(d)})
  const f=document.createElement('div');f.className='line pform';f.innerHTML='<input placeholder="인물 이름"><input placeholder="한 줄 설명"><button class=primary>추가</button>'
- const [nm,nt,bt]=f.children;bt.onclick=()=>{if(!nm.value.trim())return nm.focus();b.people=[{name:nm.value.trim(),note:nt.value.trim(),at:Date.now()},...(b.people||[])];touch(b);refresh();window.refreshRoomBoard?.(b);quests(b)};pl.append(f)
+ const [nm,nt,bt]=f.children;bt.onclick=()=>{if(!nm.value.trim())return nm.focus();b.people=[{name:nm.value.trim(),note:nt.value.trim(),at:Date.now()},...(b.people||[])];touch(b);refresh();window.refreshRoomBoard?.(b);peopleBook(b)};pl.append(f)
 }
 window.onFrame=(b,i)=>i===-3?quests(b):i===-2?journal(b):i<0?feed('',b):detail(b,i)
 function loadTrail(){village(null,true)}
