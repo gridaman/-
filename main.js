@@ -1,5 +1,6 @@
 import {generateHeight} from './height.js'
-import {design,searchBooks,enrich,wikiBook} from './books.js'
+import {design,searchBooks,enrich,wikiBook,keys,setKeys} from './books.js'
+import {initLibrary} from './library.js'
 import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
 import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
@@ -290,6 +291,7 @@ $('menu').onclick=()=>{
  el.prepend(createElement(icons[$(id).dataset.i]))
  }
  ico(row('독서 진도 기록',()=>{show('어떤 책을 기록할까요?');books.forEach(b=>ico(row(b.t+' · '+pageText(b)+' · Lv.'+(window.bookLevel?.(b.p)??0),()=>progress(b)),null,b.c))}),ChartNoAxesColumn)
+ ico(row('책 검색 연결'+(keys().kakao||keys().nl?' · 연결됨':''),keysDialog),Search)
  ico(row('아바타 바꾸기',avatarPicker),UserRound)
  ico(row('마을 배경 · '+((window.villageThemes||[]).find(t=>t.key===window.villageTheme?.())?.name||''),()=>{show('마을 배경','<p class=sub>책의 건물이 잘 보이도록 바닥과 하늘을 골라요.</p><div class=themes id=themes></div>')
   ;(window.villageThemes||[]).forEach(t=>{const b=document.createElement('button');b.className='theme'+(window.villageTheme()===t.key?' on':'');b.dataset.k=t.key;b.innerHTML='<i></i><span></span>';b.lastChild.textContent=t.name;b.onclick=()=>{window.villageTheme(t.key);$('modal').close();toast('마을 배경을 '+t.name+'(으)로 바꿨어요')};$('themes').append(b)})}),MapIcon)
@@ -324,40 +326,7 @@ function avatarPicker(){show('아바타 바꾸기','<div class=avatars id=avs></
 $('info').onclick=()=>show('책마을 산책법','<p>책은 장르마다 색이 다른 구역에 모여 있어요. 구역마다 바닥 색과 낮은 울타리가 달라서, 들어서면 위쪽에 구역 이름이 떠요. 지도 버튼을 누르면 마을 전체가 한 섬으로 그려지고, 구역이나 건물을 누르면 그곳으로 가요. 메뉴의 마을 배경에서 마을 광장, 파스텔 정원, 풀밭 중에 고를 수 있어요.</p><p>건물 안의 칠판은 읽기 퀘스트예요. 레벨이 오를 때마다 첫인상, 인물 수첩, 질문 하나, 반대편에 서기, 내 삶에 비추기, 건진 것 한 줄이 차례로 열려요.</p><p>문장 세계에는 문장이 직접 말한 것만 나타나요. 찻잔, 편지, 탁자처럼 문장 속 물건은 그대로 놓이고, 비·밤·바다 같은 말은 풍경이 돼요.</p><p>진도를 기록할 때 덮으며 한 줄을 남겨 두면, 사흘 넘게 쉬었다 다시 찾을 때 \'지난 이야기\'로 내가 남긴 기록을 보여 드려요. 기록이 쌓이면 완독 예상일도 알려 드려요.</p><p>집 옆의 커다란 물건은 그 책을 상징해요. 진도를 기록하면 Lv.0부터 Lv.5까지 오르며 물건이 커지고, 완독하면 금빛으로 빛나요.</p><p>건물 안은 그 책의 기록 보관실이에요. 벽의 액자에는 남긴 문장이 걸려 있고, 액자를 누르면 그 문장에 날짜와 쪽수를 붙여 감상을 덧붙일 수 있어요. 다시 읽을 때마다 적으면 생각이 바뀐 흔적이 시간순으로 쌓여요. 책상에 놓인 감상 일지에는 책 전체에 대한 생각을 남겨요.</p><p>내 서재에서 책을 검색하고 읽는 중·완독으로 나눠 보거나 구역별로 찾아 바로 그 건물로 갈 수 있어요.</p><p>방향키나 WASD로 걷고 화면을 드래그해 둘러보세요. 건물 문 앞에 서거나 건물을 누르면 “문 안으로 들어갈까요?”가 떠요. 들어가면 책의 내용으로 꾸민 방이 있고, 벽에는 남긴 문장이 액자로 걸려 있어요.</p><p>액자를 누르면 AI가 그 문장의 맥락과 분위기(장소·시간·날씨·계절·감정·속도)를 읽어 문장마다 다른 세계를 만들어요. AI는 브라우저 안에서만 실행되고 문장은 어디에도 전송되지 않아요.</p><p>책을 추가하면 AI가 제목·소개·주제어를 읽어 건물의 콘셉트를 정해요. 표지 색은 깃발과 지붕 계열을, 독서 진도는 건물 높이를 정해요.</p><p>마을 The Wild Between · 하늘·바다·스프라이트 three.js 예제 · 건축·가구 KayKit · 식물 Quaternius · 문장 AI multilingual-e5-small</p>')
 $('shelf').onclick=()=>shelf()
 // bookshelf: search, status filter, sort, grouped by district (genre); jump straight to a building or into its archive
-const shelfView={f:'all',sort:'recent',q:''}
-const STATUS=[['all','전체',()=>true],['reading','읽는 중',b=>b.p>0&&b.p<100],['done','완독',b=>b.p>=100],['todo','시작 전',b=>!(b.p>0)]]
-function shelf(){
- show('내 서재',`<div class=line><input id=sq type=search placeholder="제목, 작가 검색"><select id=ssort style="width:auto;flex:none"><option value=recent>최근 기록순</option><option value=progress>진도순</option><option value=title>제목순</option></select></div><div class=line id=sfil style="flex-wrap:wrap"></div><div id=slist></div>`)
- const sq=$('sq'),ss=$('ssort');sq.value=shelfView.q;ss.value=shelfView.sort
- sq.oninput=()=>{shelfView.q=sq.value;draw()};ss.onchange=()=>{shelfView.sort=ss.value;draw()}
- function draw(){
-  $('sfil').replaceChildren();STATUS.forEach(([k,label,fn])=>{const e=row(label+' '+books.filter(fn).length,()=>{shelfView.f=k;draw()},$('sfil'));if(shelfView.f===k)e.classList.add('on')})
-  const fn=STATUS.find(s=>s[0]===shelfView.f)[2],q=shelfView.q.trim().toLowerCase()
-  let list=books.filter(b=>fn(b)&&(!q||(b.t+' '+(b.a||'')).toLowerCase().includes(q)))
-  const by={recent:(a,b)=>(b.upd||0)-(a.upd||0)||books.indexOf(b)-books.indexOf(a),progress:(a,b)=>b.p-a.p,title:(a,b)=>a.t.localeCompare(b.t,'ko')}[shelfView.sort]
-  list.sort(by)
-  const box=$('slist');box.replaceChildren()
-  if(!list.length){const s=document.createElement('small');s.className='empty';s.textContent='조건에 맞는 책이 없어요';box.append(s)}
-  const groups=[...new Set(list.map(b=>b.g))].sort((a,b)=>GENRES.indexOf(a)-GENRES.indexOf(b))
-  for(const g of groups){
-   const items=list.filter(b=>b.g===g),head=document.createElement('div');head.className='shead'
-   head.innerHTML='<span></span><button></button>';head.firstChild.textContent=g+' 구역 · '+items.length+'권';head.lastChild.textContent='구역으로 가기';head.lastChild.onclick=()=>{$('modal').close();village(items[0])};box.append(head)
-   for(const b of items){
-    const n=(b.log||[]).length+b.q.reduce((s,q)=>s+(cardOf(b,q).log||[]).length,0)
-    const it=document.createElement('div');it.className='sbook'
-    it.innerHTML='<button class=sgo><span class=dot></span><span class=st><b></b><small></small></span></button><div class=sact></div>'
-    it.querySelector('.dot').style.background=b.c;it.querySelector('b').textContent=b.t
-    it.querySelector('small').textContent=[b.a,pageText(b),'Lv.'+(window.bookLevel?.(b.p)??0),'문장 '+b.q.length,'감상 '+n].filter(Boolean).join(' · ')
-    it.querySelector('.sgo').onclick=()=>{$('modal').close();village(b)};it.querySelector('.sgo').title='마을에서 이 건물로 가기'
-    const act=it.querySelector('.sact')
-    ico(row('들어가기',()=>goRoom(b,null,true),act),DoorOpen);row('진도',()=>progress(b),act);row('수정',()=>edit(b),act)
-    box.append(it)
-   }
-  }
-  ico(row('책 추가',()=>edit(),box),Plus)
- }
- draw()
-}
+function shelf(){lib.open('shelf')}
 {const fb=document.createElement('button');fb.id='find';fb.setAttribute('aria-label','내 서재');fb.append(createElement(Search),'서재');fb.onclick=()=>shelf();$('add').before(fb)}
 // village map: one tidy island, each genre district a plot on it, each book a small building with a name tag.
 // Drag to move, wheel to zoom, click a plot or a building to travel there.
@@ -498,6 +467,7 @@ function progress(b){
  draw()
  $('psave').onclick=()=>{const from=lv(b.p);if(+Tt.value>0)setPages(b,R.value,Tt.value);else{setPages(b,0,0);b.p=+G.value}
   b.plog=[{at:Date.now(),read:b.read??null,p:b.p},...(b.plog||[])].slice(0,200)
+  if(b.p>=100&&!b.doneAt)b.doneAt=Date.now()
   const line=$('pclose').value.trim();if(line)b.log=[{at:Date.now(),text:line,page:b.read||null,close:true},...(b.log||[])]
   touch(b);markDay();$('modal').close();refresh();village(b);const to=lv(b.p);if(to>from)window.celebrate?.(b,from,to);else toast('독서 진도를 '+pageText(b)+'로 기록했어요')}
 }
@@ -514,12 +484,13 @@ function color(img){let cv=document.createElement('canvas');cv.width=cv.height=4
 for(let i=0;i<d.length;i+=4){let rgb=[...d.slice(i,i+3)],k=rgb.map(x=>x>>5).join(''),w=1+Math.max(...rgb)-Math.min(...rgb);hist[k]=(hist[k]||0)+w;if(hist[k]>best){best=hist[k];hex='#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('')}}return hex}
 function edit(b){
 show(b?'독서 기록 수정':'책 추가',`<div class=line><input id=query placeholder="책 제목 또는 ISBN"><button id=find class=primary style="white-space:nowrap">검색</button></div>
-<div class=line><button class=row id=scan>ISBN 촬영</button><button class=row id=photo>표지 색 추출</button></div>
-<input hidden type=file accept="image/*" capture=environment id=file><small id=status>검색어는 Open Library, Google Books, 한국어 위키백과로 전송돼요.</small><div id=results></div>
+<div class=line><button class=row id=scan>ISBN 촬영</button><button class=row id=photo>표지 사진 넣기</button></div>
+<input hidden type=file accept="image/*" capture=environment id=file><small id=status></small><div id=results></div>
 <input id=title placeholder="책 제목" maxlength=120><input id=author placeholder="작가"><div class=line><select id=genre>${GENRES.map(g=>'<option>'+g+'</option>').join('')}</select><label style="white-space:nowrap">표지 색</label><input type=color id=color style="height:46px;padding:5px" value="#f18252"></div>
 <div id=basis style="margin-top:12px"></div><p id=blurb style="font-size:14px;max-height:105px;overflow:auto;margin:8px 0"></p><a id=source target=_blank rel=noopener style="font-size:13px;color:#287456"></a><p style="margin-bottom:4px">독서 진도 <b id=percent></b></p><div class=line style="align-items:center;gap:6px"><input type=number inputmode=numeric id=readPages min=0 placeholder="읽은 쪽" style="width:7em"><span>/</span><input type=number inputmode=numeric id=totalPages min=0 placeholder="총 쪽수" style="width:7em"><span>쪽</span></div><input type=range id=range value=0>
 <button id=save class=primary>저장하기</button> <button id=remove>책 삭제</button>`)
 let status=$('status'),results=$('results'),query=$('query'),paint=$('color'),range=$('range'),scan=false
+status.textContent='검색어는 '+[keys().kakao&&'카카오 책',keys().nl&&'국립중앙도서관','Open Library','Google Books','한국어 위키백과'].filter(Boolean).join(', ')+'로 전송돼요.';if(!keys().kakao&&!keys().nl)keyHint(results)
 if(b){query.value=b.t;$('find').textContent='소개 검색';$('title').value=b.t;$('author').value=b.a;if(!GENRES.includes(b.g))$('genre').add(new Option(b.g));$('genre').value=b.g;paint.value=b.c;range.value=b.p;if(b.total>0){$('totalPages').value=b.total;$('readPages').value=pageOf(b)}}
 $('remove').hidden=!b;$('remove').onclick=()=>{show('집과 문장을 모두 지울까요?');row('삭제하기',()=>{books.splice(books.indexOf(b),1);$('modal').close();village()})}
 const RP=$('readPages'),TP=$('totalPages')
@@ -527,27 +498,27 @@ const syncPct=()=>{if(+TP.value>0)range.value=Math.round(Math.min(+TP.value,Math
 RP.oninput=TP.oninput=syncPct
 range.oninput=()=>{if(+TP.value>0)RP.value=Math.round(+TP.value*range.value/100);syncPct()};syncPct()
 $('save').onclick=()=>{let t=$('title').value.trim();if(!t)return $('title').focus();let o=b||{q:[]},from=b?(window.bookLevel?.(b.p)??0):null;Object.assign(o,{summary:"",tags:"",url:"",source:"",...chosen,t,a:$('author').value.trim()||'작가 미상',g:$('genre').value,c:paint.value,p:+range.value});setPages(o,RP.value,TP.value);o.upd=Date.now();if(!o.demo){delete o.em;delete o.emBy;setTimeout(()=>readBooks(),300)}if(!(+TP.value>0))o.p=+range.value;if(!b)books.push(o);if(!b||o.t!==b.t||chosen.summary)o.kBy=null;markDay();$('modal').close();village(o);const to=window.bookLevel?.(o.p)??0;if(from==null||to>from)window.celebrate?.(o,from,to);else toast('독서 기록을 저장했어요');readBooks()}
-let chosen={summary:b?.summary||'',tags:b?.tags||'',source:b?.source||'',url:b?.url||''},serial=0
+let chosen={summary:b?.summary||'',tags:b?.tags||'',source:b?.source||'',url:b?.url||'',cover:b?.cover||'',isbn:b?.isbn||'',publisher:b?.publisher||'',year:b?.year||''},serial=0
 const preview=()=>{
  let d=design({...chosen,t:$('title').value,g:$('genre').value,c:paint.value})
- $('basis').textContent=d.name+' · '+d.words
+ $('basis').textContent=d.name+' · '+d.words;let pc=$('pcover');if(!pc){pc=document.createElement('img');pc.id='pcover';pc.alt='';pc.referrerPolicy='no-referrer';$('basis').before(pc)}pc.hidden=!chosen.cover;if(chosen.cover)pc.src=chosen.cover
  $('blurb').textContent=chosen.summary||chosen.tags?.slice(0,240)||'소개가 없으면 제목과 장르로 건물을 선택해요.'
  $('source').hidden=!chosen.source
  $('source').textContent=chosen.source+(chosen.source==='한국어 위키백과'?' · CC BY-SA · 원문':' 원문')
  $('source').href=/^https?:\/\//.test(chosen.url||'')?chosen.url:'#'
 }
 preview()
-$('title').oninput=()=>{chosen={};serial++;$('save').disabled=false;preview()}
+$('title').oninput=()=>{chosen={cover:chosen.cover||''};serial++;$('save').disabled=false;preview()}
 $('genre').onchange=preview
 let request=0
 async function search(){
  const q=query.value.trim()||$('title').value.trim();if(!q)return query.focus()
  const call=++request;serial++;$('save').disabled=false
  results.replaceChildren();status.textContent='작품과 소개를 찾고 있어요…'
- const list=await searchBooks(q)
+ const list=await searchBooks(q,{onKeyError:k=>toast((k==='kakao'?'카카오':'국립중앙도서관')+' 검색 키가 맞지 않아요. 메뉴의 책 검색 연결에서 확인해 주세요')})
  if(call!==request||!results.isConnected)return
- status.textContent=list.length?'책을 선택해 소개와 건물을 확인하세요.':'검색 결과가 없어요. 원제나 ISBN으로도 검색해 보세요.'
- list.forEach(o=>row(o.t+' · '+(o.a||o.source)+(o.a?' / '+o.source:'')+(o.pages?' · '+o.pages+'쪽':''),async()=>{
+ status.textContent=list.length?'책을 선택하면 표지와 소개를 가져와요.':'검색 결과가 없어요. '+(keys().kakao||keys().nl?'원제나 ISBN으로도 검색해 보세요.':'카카오 검색 키를 연결하면 한국 책이 훨씬 잘 나와요.');if(!keys().kakao&&!keys().nl)keyHint(results)
+ list.forEach(o=>resultCard(o,async()=>{
   if(o.pages&&!(+$('totalPages').value>0)){$('totalPages').value=o.pages;$('totalPages').oninput()}
   if(!results.isConnected)return
   let token=++serial
@@ -559,7 +530,7 @@ async function search(){
   chosen={};preview();status.textContent='작품 소개를 불러오는 중…';$('save').disabled=true
   try{await enrich(o)}catch{}
   if(token!==serial||!results.isConnected)return
-  chosen={summary:o.summary||'',tags:o.tags||'',source:o.source,url:o.url}
+  chosen={summary:o.summary||'',tags:o.tags||'',source:o.source,url:o.url,cover:o.cover||chosen.cover||'',isbn:o.isbn||'',publisher:o.publisher||'',year:o.year||''}
   const subjects=o.tags||''
   if(!same)$('genre').value=/fantasy|판타지|science fiction|SF/i.test(subjects)?'판타지':/detective|mystery|crime|thriller|추리|스릴러/i.test(subjects)?'추리':/science|과학|astronomy|biology|physics/i.test(subjects)?'과학':/poetry|시집/i.test(subjects)?'시':/essay|에세이|memoir/i.test(subjects)?'에세이':/history|역사/i.test(subjects)?'역사':/philosophy|철학|인문|sociology/i.test(subjects)?'인문':/self-help|자기계발|success/i.test(subjects)?'자기계발':/\bart\b|예술|music|painting/i.test(subjects)?'예술':'소설'
   status.textContent=o.summary?'작품 소개를 반영했어요.':o.tags?'소개가 없어 주제어를 반영했어요.':'소개가 없어 제목과 장르를 반영했어요.'
@@ -570,7 +541,7 @@ async function search(){
 $('find').onclick=search;query.onkeydown=e=>{if(e.key==='Enter')search()}
 $('scan').onclick=()=>{scan=true;$('file').click()};$('photo').onclick=()=>{scan=false;$('file').click()}
 $('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);status.textContent='사진을 읽고 있어요…'
-try{if(scan){let code=(await new BrowserMultiFormatReader().decodeFromImageUrl(url)).getText();if(!/^97[89]\d{10}$/.test(code))throw Error();query.value=code;search()}else{let img=new Image;img.src=url;await img.decode();paint.value=color(img);status.textContent='표지 색을 적용했어요. 제목을 입력해 주세요.'}}catch{status.textContent='사진을 읽지 못했어요. 다시 찍거나 직접 입력하세요.'}finally{URL.revokeObjectURL(url);e.target.value=''}}
+try{if(scan){let code=(await new BrowserMultiFormatReader().decodeFromImageUrl(url)).getText();if(!/^97[89]\d{10}$/.test(code))throw Error();query.value=code;search()}else{let img=new Image;img.src=url;await img.decode();paint.value=color(img);chosen.cover=thumb(img);status.textContent='표지 사진과 색을 적용했어요.';preview()}}catch{status.textContent='사진을 읽지 못했어요. 다시 찍거나 직접 입력하세요.'}finally{URL.revokeObjectURL(url);e.target.value=''}}
 }
 
 // ── Action dock: every main thing you can do, always visible with a label.
@@ -651,3 +622,28 @@ window.bookTour=tour
  if(inside||tries>60){clearInterval(t);return}if(ready&&!$('modal').open){clearInterval(t);setTimeout(()=>tour('village'),600)}},1000)}
 window.__roomTour=()=>{let n=0;const t=setInterval(()=>{n++;if(n>40||!inside){clearInterval(t);return}if(room&&$('busy').hidden&&$('fade').hidden){clearInterval(t);setTimeout(()=>room&&tour('room'),900)}},500)}
 renderDock()
+
+// search result card: cover, title, author, publisher and year, source
+function resultCard(o,fn,parent){const e=document.createElement('button');e.className='row rcard';e.type='button'
+ const im=document.createElement('img');im.alt='';im.referrerPolicy='no-referrer';im.loading='lazy';if(o.cover){im.src=o.cover;im.onerror=()=>im.replaceWith(Object.assign(document.createElement('i'),{className:'nocov'}))}else{const i=document.createElement('i');i.className='nocov';e.append(i)}
+ if(o.cover)e.append(im)
+ const t=document.createElement('span');t.innerHTML='<b></b><small></small><em></em>';t.children[0].textContent=o.t;t.children[1].textContent=[o.a,o.publisher,o.year].filter(Boolean).join(' · ')||'작가 정보 없음';t.children[2].textContent=o.source+(o.pages?' · '+o.pages+'쪽':'')
+ e.append(t);e.onclick=fn;parent.append(e);return e}
+function thumb(img){const cv=document.createElement('canvas'),w=240,h=Math.round(240*img.naturalHeight/img.naturalWidth);cv.width=w;cv.height=Math.min(h,400);cv.getContext('2d').drawImage(img,0,0,w,h);return cv.toDataURL('image/jpeg',.8)}
+function keyHint(parent){const d=document.createElement('div');d.className='keyhint';d.innerHTML='<span>한국 책은 카카오 책 검색을 연결하면 표지까지 잘 나와요.</span>';const b=document.createElement('button');b.textContent='연결하기';b.onclick=keysDialog;d.append(b);parent.append(d)}
+// search keys: Kakao REST API key and the National Library of Korea key, stored only in this browser
+function keysDialog(){const k=keys()
+ show('책 검색 연결',`<p class=sub>한국 책 검색은 카카오와 국립중앙도서관이 열어 둔 API를 써요. 둘 다 무료이고, 키는 이 브라우저에만 저장돼요(서버로 올라가지 않아요).</p>
+ <h3>카카오 책 검색 <small>추천 · 바로 발급</small></h3><ol class=howto><li><a href="https://developers.kakao.com/console/app" target=_blank rel=noopener>카카오 developers</a>에서 로그인하고 애플리케이션을 하나 만들어요.</li><li>앱 설정 › 앱 키에서 <b>REST API 키</b>를 복사해요.</li><li>아래 칸에 붙여 넣고 저장해요.</li></ol><input id=kkey placeholder="카카오 REST API 키" autocomplete=off spellcheck=false>
+ <h3>국립중앙도서관 <small>선택</small></h3><ol class=howto><li><a href="https://www.nl.go.kr/NL/contents/N31101030000.do" target=_blank rel=noopener>국립중앙도서관 Open API</a>에서 인증키를 신청해요(승인까지 시간이 걸릴 수 있어요).</li></ol><input id=nkey placeholder="국립중앙도서관 인증키" autocomplete=off spellcheck=false>
+ <div class=line><button class=primary id=ksave>저장하고 확인하기</button></div><small id=kstat></small>`)
+ $('kkey').value=k.kakao||'';$('nkey').value=k.nl||''
+ $('ksave').onclick=async()=>{const nk={kakao:$('kkey').value.trim(),nl:$('nkey').value.trim()};setKeys(nk);$('kstat').textContent='확인하는 중…'
+  let bad=[];const list=await searchBooks('어린 왕자',{onKeyError:x=>bad.push(x==='kakao'?'카카오':'국립중앙도서관')})
+  const kr=list.filter(o=>o.source==='카카오 책'||o.source==='국립중앙도서관').length
+  $('kstat').textContent=bad.length?bad.join(', ')+' 키가 맞지 않아요. 다시 확인해 주세요.':nk.kakao||nk.nl?'연결됐어요. 시험 검색에서 '+kr+'권을 찾았어요.':'키를 지웠어요.'}
+}
+const lib=initLibrary({books,get stats(){return stats},saveStats,cardOf,pageText,pageOf,pace,setPages,touch,markDay,streak,toast,save:refresh,
+ edit:b=>edit(b),progress,journal,feed,quests:b=>quests(b),people:b=>peopleBook(b),village:b=>village(b),goRoom:b=>goRoom(b,null,true),keys:keysDialog,
+ remove:b=>{const i=books.indexOf(b);if(i<0)return;books.splice(i,1);refresh();village()}})
+window.openLibrary=t=>lib.open(t)

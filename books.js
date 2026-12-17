@@ -41,12 +41,38 @@ export async function wikiBook(q){
  const a=w.extract.match(/(?:소설가|작가|시인|작가인|저자) (?:인 )?([가-힣· ]{2,26}?)(?:의 |이 |가 )/)?.[1]?.trim()||''
  return {t:w.title,a,source:'한국어 위키백과',url:w.content_urls?.desktop?.page,summary:clean(w.extract),tags:w.description||''}
 }
-export async function searchBooks(q){
- let n=q.replace(/[ -]/g,''),isbn=/^(\d{13}|\d{9}[\dX])$/i.test(n)
- let tasks=[get(base+'/search.json?limit=6&'+(isbn?'isbn=':'title=')+enc(isbn?n:alias[q]||q)+(q==='코스모스'?'&author=Carl%20Sagan':'')).then(d=>d.docs.map(v=>({t:v.title,a:v.author_name?.join(', ')||'',key:v.key,source:'Open Library',url:base+v.key,pages:v.number_of_pages_median||0,cover:v.cover_i&&'https://covers.openlibrary.org/b/id/'+v.cover_i+'-M.jpg'}))).catch(()=>[]),
- get('https://www.googleapis.com/books/v1/volumes?maxResults=5&q='+enc(isbn?'isbn:'+n:q)).then(d=>d.items.map(({volumeInfo:v})=>({t:v.title,a:v.authors?.join(', ')||'',summary:clean(v.description),tags:v.categories?.join(', ')||'',url:v.infoLink,pages:v.pageCount||0,source:'Google Books',cover:v.imageLinks?.thumbnail?.replace('http:','https:')}))).catch(()=>[])]
+// Korean book search. Kakao (daum) book search and the National Library of Korea answer browsers directly
+// (CORS), but each needs the reader's own free key, kept only in this browser (localStorage grove-keys).
+export const keys=()=>{try{return JSON.parse(localStorage['grove-keys']||'{}')}catch{return {}}}
+export function setKeys(k){localStorage['grove-keys']=JSON.stringify(k)}
+const https=u=>u?String(u).replace(/^http:/,'https:'):''
+async function kakao(q,isbn,key){
+ const r=await fetch('https://dapi.kakao.com/v3/search/book?size=12&query='+enc(isbn?q.replace(/[ -]/g,''):q)+(isbn?'&target=isbn':''),{headers:{Authorization:'KakaoAK '+key},signal:AbortSignal.timeout(7500)})
+ if(r.status===401||r.status===403)throw Object.assign(Error('key'),{key:'kakao'})
+ if(!r.ok)throw Error(r.status)
+ const d=await r.json()
+ return d.documents.map(v=>({t:v.title,a:(v.authors||[]).join(', '),summary:clean(v.contents),publisher:v.publisher||'',year:(v.datetime||'').slice(0,4),isbn:(v.isbn||'').split(' ').pop(),url:v.url,source:'카카오 책',cover:https(v.thumbnail)}))
+}
+async function nlk(q,isbn,key){
+ const d=await get('https://www.nl.go.kr/NL/search/openApi/search.do?apiType=json&pageSize=10&key='+enc(key)+(isbn?'&srchTarget=total&kwd='+enc(q.replace(/[ -]/g,'')):'&srchTarget=title&kwd='+enc(q)))
+ if(d.errorCode)throw Object.assign(Error('key'),{key:'nl'})
+ const img=u=>!u?'':/^https?:/.test(u)?https(u):'https://cover.nl.go.kr/'+u.replace(/^\/+/,'')
+ return (d.result||[]).filter(v=>/도서|book/i.test(v.typeName||'도서')).map(v=>({t:clean(v.titleInfo),a:clean(v.authorInfo).replace(/\s*(지음|글|저|옮김|역|그림|지은이)[^,;]*/g,'').trim(),publisher:clean(v.pubInfo),year:clean(v.pubYearInfo).slice(0,4),isbn:v.isbn||'',url:v.detailLink?'https://www.nl.go.kr'+v.detailLink:'',source:'국립중앙도서관',cover:img(v.imageUrl),tags:clean(v.kdcName1s)}))
+}
+export async function searchBooks(q,{onKeyError}={}){
+ let n=q.replace(/[ -]/g,''),isbn=/^(\d{13}|\d{9}[\dX])$/i.test(n),k=keys(),korean=[]
+ const keyed=[]
+ if(k.kakao)keyed.push(kakao(q,isbn,k.kakao).catch(e=>{if(e.key)onKeyError?.(e.key);return []}))
+ if(k.nl)keyed.push(nlk(q,isbn,k.nl).catch(e=>{if(e.key)onKeyError?.(e.key);return []}))
+ korean=(await Promise.all(keyed)).flat()
+ let tasks=[get(base+'/search.json?limit=6&'+(isbn?'isbn=':'title=')+enc(isbn?n:alias[q]||q)+(q==='코스모스'?'&author=Carl%20Sagan':'')).then(d=>d.docs.map(v=>({t:v.title,a:v.author_name?.join(', ')||'',key:v.key,source:'Open Library',url:base+v.key,pages:v.number_of_pages_median||0,year:v.first_publish_year?String(v.first_publish_year):'',cover:v.cover_i&&'https://covers.openlibrary.org/b/id/'+v.cover_i+'-M.jpg'}))).catch(()=>[]),
+ get('https://www.googleapis.com/books/v1/volumes?maxResults=6&printType=books&q='+enc(isbn?'isbn:'+n:q)).then(d=>(d.items||[]).map(({volumeInfo:v})=>({t:v.title,a:v.authors?.join(', ')||'',summary:clean(v.description),tags:v.categories?.join(', ')||'',url:v.infoLink,pages:v.pageCount||0,publisher:v.publisher||'',year:(v.publishedDate||'').slice(0,4),source:'Google Books',cover:https(v.imageLinks?.thumbnail)}))).catch(()=>[])]
  if(!isbn&&/[가-힣]/.test(q))tasks.unshift(wikiBook(q).catch(()=>null))
- return (await Promise.all(tasks)).flat().filter(o=>o?.t).slice(0,10)
+ // with a Korean source, keep its results first and only top up with the others
+ const rest=korean.length>=6?[]:(await Promise.all(tasks)).flat().filter(o=>o?.t)
+ const seen=new Set(),out=[]
+ for(const o of [...korean,...rest]){const id=(o.isbn||'')||(o.t+'|'+o.a).replace(/\s/g,'');if(!o?.t||seen.has(id))continue;seen.add(id);out.push(o)}
+ return out.slice(0,14)
 }
 export async function enrich(o){
  if(o.key&&/^\/works\/OL\d+W$/.test(o.key)){

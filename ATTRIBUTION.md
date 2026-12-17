@@ -48,4 +48,3 @@ The giant objects beside each book's house, in its archive room and in sentence 
 ## three.js example models
 From the three.js repository (`examples/models/gltf`), stored in `dist/assets/three-models/`:
 - `Parrot.glb`, `Flamingo.glb`, `Stork.glb`, `Horse.glb`: models by mirada from ROME "3 Dreams of Black" (http://ro.me), CC BY-NC-SA 3.0. Used here non-commercially.
-- `SheenChair.glb`: Sheen Chair by Wayfair, from the Khronos glTF Sample Models, CC BY 4.0.
