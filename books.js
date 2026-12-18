@@ -81,3 +81,32 @@ export async function enrich(o){
  }
  return o
 }
+
+// page count for a chosen edition: Kakao has none, so ask Open Library and Google Books by ISBN
+export async function pagesFor(o){
+ if(o.pages)return o.pages
+ const n=(o.isbn||'').replace(/[^0-9X]/gi,'')
+ if(n){
+  const ol=await get('https://openlibrary.org/isbn/'+n+'.json').catch(()=>null);if(ol?.number_of_pages)return ol.number_of_pages
+  const g=await get('https://www.googleapis.com/books/v1/volumes?q=isbn:'+n).catch(()=>null);const pc=g?.items?.[0]?.volumeInfo?.pageCount;if(pc)return pc
+ }
+ return 0
+}
+// genre from what the search gave: subjects, the blurb, the title and the publisher's series name
+const GENRE_WORDS=[
+ ['시',/시집|시선|poetry|poems|\b시인\b|동시|시조/i],
+ ['에세이',/에세이|산문|수필|essay|memoir|여행기|일기/i],
+ ['과학',/과학|science|우주|천문|물리|생물|진화|유전자|화학|astronomy|biology|physics|수학/i],
+ ['역사',/역사|history|왕조|전쟁사|조선|고대|근현대사/i],
+ ['인문',/철학|인문|philosophy|사회학|심리학|sociology|psychology|윤리|사상/i],
+ ['판타지',/판타지|fantasy|마법|용과|science fiction|\bSF\b/i],
+ ['추리',/추리|미스터리|mystery|detective|crime|thriller|스릴러|살인|탐정/i],
+ ['자기계발',/자기계발|self-help|성공|습관|부자|재테크|리더십/i],
+ ['예술',/예술|미술|음악|\bart\b|painting|디자인|건축|사진/i],
+ ['소설',/소설|장편|단편|novel|fiction|세계문학|문학전집/i]]
+export function guessGenre(o){
+ const text=[o.tags,o.t,o.publisher,o.summary].filter(Boolean).join(' ')
+ let best='소설',score=0
+ for(const [g,re] of GENRE_WORDS){const m=text.match(new RegExp(re.source,'gi'));const s=(m?m.length:0)*(g==='소설'?.8:1);if(s>score){best=g;score=s}}
+ return best
+}

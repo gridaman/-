@@ -1,5 +1,5 @@
 import {generateHeight} from './height.js'
-import {design,searchBooks,enrich,wikiBook,keys,setKeys} from './books.js'
+import {design,searchBooks,enrich,wikiBook,keys,setKeys,pagesFor,guessGenre} from './books.js'
 import {initLibrary} from './library.js'
 import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,Ellipsis,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
@@ -338,14 +338,15 @@ const coverJobs=new Map();let coverQueue=Promise.resolve()
 function findCover(b){
  if(!b.cover&&PRESET_COVER[b.t]){b.cover=PRESET_COVER[b.t];localStorage.grove=JSON.stringify(books)}
  if(b.cover)return Promise.resolve(b.cover)
- if(b.coverTry&&Date.now()-b.coverTry<7*864e5)return Promise.resolve('')
+ // a try without the Kakao key doesn't count once the key is connected
+ if(b.coverTry&&Date.now()-b.coverTry<7*864e5&&(b.coverTryK||!keys().kakao))return Promise.resolve('')
  if(coverJobs.has(b))return coverJobs.get(b)
  const norm=s=>(s||'').toLowerCase().replace(/[\s.,:;'"!?·()\[\]{}<>《》「」『』-]/g,'')
  const job=coverQueue=coverQueue.then(async()=>{
   let list=[];try{list=await searchBooks(b.a?b.t+' '+b.a.split(/[ ,]/)[0]:b.t);if(!list.some(o=>o.cover))list=list.concat(await searchBooks(b.t))}catch{}
   const t=norm(b.t),a=norm(b.a).slice(0,2),ok=o=>o.cover&&(norm(o.t)===t||norm(o.t).startsWith(t)||t.startsWith(norm(o.t))&&norm(o.t).length>1)
   const pick=list.find(o=>ok(o)&&(!a||norm(o.a).includes(a)))||list.find(ok)
-  if(list.length)b.coverTry=Date.now();if(pick){b.cover=pick.cover;if(!b.isbn&&pick.isbn)b.isbn=pick.isbn}
+  if(list.length){b.coverTry=Date.now();b.coverTryK=!!keys().kakao}if(pick){b.cover=pick.cover;if(!b.isbn&&pick.isbn)b.isbn=pick.isbn}
   localStorage.grove=JSON.stringify(books);return b.cover||''})
  coverJobs.set(b,job);return job}
 {const fb=document.createElement('button');fb.id='find';fb.setAttribute('aria-label','내 서재');fb.append(createElement(Search),'서재');fb.onclick=()=>shelf();$('add').before(fb)}
@@ -504,7 +505,7 @@ $('add').onclick=()=>edit()
 function color(img){let cv=document.createElement('canvas');cv.width=cv.height=48;let ctx=cv.getContext('2d');ctx.drawImage(img,0,0,48,48);let d=ctx.getImageData(0,0,48,48).data,hist={},best=0,hex='#6699aa'
 for(let i=0;i<d.length;i+=4){let rgb=[...d.slice(i,i+3)],k=rgb.map(x=>x>>5).join(''),w=1+Math.max(...rgb)-Math.min(...rgb);hist[k]=(hist[k]||0)+w;if(hist[k]>best){best=hist[k];hex='#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('')}}return hex}
 function edit(b){
-show(b?'독서 기록 수정':'책 추가',`<div class=line><input id=query placeholder="책 제목 또는 ISBN"><button id=find class=primary style="white-space:nowrap">검색</button></div>
+show(b?'독서 기록 수정':'책 추가',`<div class=line><input id=query placeholder="책 제목이나 ISBN을 적으면 나머지를 채워요"><button id=find class=primary style="white-space:nowrap">검색</button></div>
 <div class=line><button class=row id=scan>ISBN 촬영</button><button class=row id=photo>표지 사진 넣기</button></div>
 <input hidden type=file accept="image/*" capture=environment id=file><small id=status></small><div id=results></div>
 <input id=title placeholder="책 제목" maxlength=120><input id=author placeholder="작가"><div class=line><select id=genre>${GENRES.map(g=>'<option>'+g+'</option>').join('')}</select><label style="white-space:nowrap">표지 색</label><input type=color id=color style="height:46px;padding:5px" value="#f18252"></div>
@@ -531,34 +532,48 @@ const preview=()=>{
 preview()
 $('title').oninput=()=>{chosen={cover:chosen.cover||''};serial++;$('save').disabled=false;preview()}
 $('genre').onchange=preview
-let request=0
-async function search(){
+let request=0,picked=null
+const norm=x=>(x||'').toLowerCase().replace(/[\s.,:;'"!?·()\[\]{}<>《》「」『』~-]/g,'')
+// choose one edition: title, author, cover, blurb, publisher, pages and genre all come from it
+async function pick(o,{auto=false,list=[]}={}){
+ if(!results.isConnected)return
+ let token=++serial;picked=o
+ results.querySelectorAll('.rcard').forEach(e=>e.classList.toggle('on',e._o===o))
+ const old=$('title').value,same=b&&old===b.t&&norm(query.value)===norm(old)
+ $('title').value=same?old:o.t
+ if(!same&&o.a)$('author').value=o.a
+ chosen={};preview();status.textContent='작품 정보를 불러오는 중…';$('save').disabled=true
+ try{await enrich(o)}catch{}
+ // borrow what this edition lacks from another result for the same book
+ const twin=list.filter(x=>x!==o&&norm(x.t)===norm(o.t))
+ for(const k of ['summary','tags','pages','publisher','year'])if(!o[k])o[k]=twin.find(x=>x[k])?.[k]||''
+ if(!o.pages)o.pages=await pagesFor(o).catch(()=>0)
+ if(token!==serial||!results.isConnected)return
+ chosen={summary:o.summary||'',tags:o.tags||'',source:o.source,url:o.url,cover:o.cover||chosen.cover||'',isbn:o.isbn||'',publisher:o.publisher||'',year:o.year||''}
+ if(o.pages&&(!(+TP.value>0)||!b)){TP.value=o.pages;TP.oninput()}
+ if(!same)$('genre').value=guessGenre(o)
+ const got=[o.a&&'작가',o.cover&&'표지',o.pages&&'쪽수','장르',o.summary&&'소개'].filter(Boolean).join(', ')
+ status.textContent=(auto?'가장 비슷한 책으로 ':'')+got+'를 채웠어요.'+(auto&&list.length>1?' 다른 판이면 아래에서 골라 주세요.':'')
+ $('save').disabled=false;preview()
+ if(o.cover&&!same){let img=new Image;img.crossOrigin='anonymous';img.src=o.cover;try{await img.decode();if(token===serial)paint.value=color(img)}catch{}}
+}
+async function search({auto=false}={}){
  const q=query.value.trim()||$('title').value.trim();if(!q)return query.focus()
- const call=++request;serial++;$('save').disabled=false
- results.replaceChildren();status.textContent='작품과 소개를 찾고 있어요…'
+ const call=++request;if(!auto){serial++;$('save').disabled=false}
+ results.replaceChildren();status.textContent='책을 찾고 있어요…'
  const list=await searchBooks(q,{onKeyError:k=>toast((k==='kakao'?'카카오':'국립중앙도서관')+' 검색 키가 맞지 않아요. 메뉴의 책 검색 연결에서 확인해 주세요')})
  if(call!==request||!results.isConnected)return
- status.textContent=list.length?'책을 선택하면 표지와 소개를 가져와요.':'검색 결과가 없어요. '+(keys().kakao||keys().nl?'원제나 ISBN으로도 검색해 보세요.':'카카오 검색 키를 연결하면 한국 책이 훨씬 잘 나와요.');if(!keys().kakao&&!keys().nl)keyHint(results)
- list.forEach(o=>resultCard(o,async()=>{
-  if(o.pages&&!(+$('totalPages').value>0)){$('totalPages').value=o.pages;$('totalPages').oninput()}
-  if(!results.isConnected)return
-  let token=++serial
-  results.replaceChildren()
-  const old=$('title').value
-  const same=b&&old===b.t&&q===old
-  $('title').value=same?old:o.t
-  if(!same&&(o.a||old!==o.t))$('author').value=o.a
-  chosen={};preview();status.textContent='작품 소개를 불러오는 중…';$('save').disabled=true
-  try{await enrich(o)}catch{}
-  if(token!==serial||!results.isConnected)return
-  chosen={summary:o.summary||'',tags:o.tags||'',source:o.source,url:o.url,cover:o.cover||chosen.cover||'',isbn:o.isbn||'',publisher:o.publisher||'',year:o.year||''}
-  const subjects=o.tags||''
-  if(!same)$('genre').value=/fantasy|판타지|science fiction|SF/i.test(subjects)?'판타지':/detective|mystery|crime|thriller|추리|스릴러/i.test(subjects)?'추리':/science|과학|astronomy|biology|physics/i.test(subjects)?'과학':/poetry|시집/i.test(subjects)?'시':/essay|에세이|memoir/i.test(subjects)?'에세이':/history|역사/i.test(subjects)?'역사':/philosophy|철학|인문|sociology/i.test(subjects)?'인문':/self-help|자기계발|success/i.test(subjects)?'자기계발':/\bart\b|예술|music|painting/i.test(subjects)?'예술':'소설'
-  status.textContent=o.summary?'작품 소개를 반영했어요.':o.tags?'소개가 없어 주제어를 반영했어요.':'소개가 없어 제목과 장르를 반영했어요.'
-  $('save').disabled=false;preview()
-  if(o.cover&&!same){let img=new Image;img.crossOrigin='anonymous';img.src=o.cover;try{await img.decode();if(token===serial)paint.value=color(img)}catch{}}
- },results))
+ status.textContent=list.length?'책을 고르면 정보를 채워요.':'검색 결과가 없어요. '+(keys().kakao||keys().nl?'원제나 ISBN으로도 검색해 보세요.':'카카오 검색 키를 연결하면 한국 책이 훨씬 잘 나와요.');if(!keys().kakao&&!keys().nl)keyHint(results)
+ list.forEach(o=>{const e=resultCard(o,()=>pick(o,{list}),results);e._o=o})
+ // typing alone fills the form with the closest match; a click on another result replaces it
+ if(auto&&list.length){const n=norm(q),isbn=/^\d{10,13}$/.test(n)
+  const best=isbn?list[0]:list.find(o=>norm(o.t)===n&&o.cover)||list.find(o=>norm(o.t)===n)||list.find(o=>norm(o.t).startsWith(n)&&o.cover)||list[0]
+  pick(best,{auto:true,list})}
 }
+// search as you type (new books only, so editing a saved book never overwrites it by surprise)
+let typing=0
+const autoSearch=()=>{clearTimeout(typing);const q=query.value.trim();if(b||q.length<2)return;typing=setTimeout(()=>search({auto:true}),650)}
+query.addEventListener('input',autoSearch)
 $('find').onclick=search;query.onkeydown=e=>{if(e.key==='Enter')search()}
 $('scan').onclick=()=>{scan=true;$('file').click()};$('photo').onclick=()=>{scan=false;$('file').click()}
 $('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);status.textContent='사진을 읽고 있어요…'
