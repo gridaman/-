@@ -1,11 +1,13 @@
 import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook,keys,setKeys,pagesFor,guessGenre} from './books.js'
 import {initLibrary} from './library.js'
+import {initSound,sound} from './sound.js'
 import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,Ellipsis,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
 import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
 document.querySelectorAll('[data-i]').forEach(e=>e.prepend(createElement(icons[e.dataset.i])))
+initSound()
 // covers for the starter books (and anyone who adds the same title): Aladin's cover images, linked, not copied
 const A='https://image.aladin.co.kr/product/'
 const PRESET_COVER={'어린 왕자':A+'6853/49/cover500/8932917248_2.jpg','코스모스':A+'54/7/cover500/898371154x_2.jpg','여행의 이유':A+'18827/60/cover500/8954655971_3.jpg',
@@ -86,7 +88,7 @@ function refresh(){
 localStorage.grove=JSON.stringify(books);renderMarks();$('count').textContent=books.length+'권';$('count').prepend(createElement(BookOpen));$('quotes').textContent=books.reduce((v,b)=>v+b.q.length,0)+'개';$('quotes').prepend(createElement(Quote));renderDock()
 }
 function village(jump=null,reset=false){
-clear();closeDoor();travel++;busy();$('leave').hidden=true;inside=null;room=null;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
+if(inside)sound.play('home');sound.scene('village');clear();closeDoor();travel++;busy();$('leave').hidden=true;inside=null;room=null;refresh();$('home').lastChild.textContent='마을';$('scale').hidden=false
 let list=[...books].sort((a,b)=>a.g.localeCompare(b.g)||a.a.localeCompare(b.a))
 let ordered=[];while(list.length){let b=list.shift();ordered.push(b);let j=list.findIndex(o=>o.g===b.g);if(j<0)j=list.findIndex(o=>o.a===b.a);if(j>=0)ordered.push(...list.splice(j,1))}
 trail.leave();for(let b of ordered)b.design=design(b);trail.load(ordered)
@@ -223,7 +225,7 @@ function closeDoor(){const d=$('door');d.hidden=true;delete d.dataset.open}
 function askDoor(b){
  if(!b||inside)return
  window.doorPose?.(b)
- const d=$('door');d.hidden=false;d.dataset.open=1
+ const d=$('door');if(d.hidden)sound.play('door');d.hidden=false;d.dataset.open=1
  $('doorTitle').textContent='『'+b.t+'』 · '+(window.conceptName?.(b.k||window.conceptFromRule?.(design(b).id))||'책의 집')
  $('doorText').textContent=pageText(b)+' 읽음 · '+(b.q.length?'문장 '+b.q.length+'개가 벽에 걸려 있어요.':'아직 걸린 문장이 없어요.')
  const away=b.upd?Math.floor((Date.now()-b.upd)/864e5):0
@@ -237,7 +239,7 @@ function askDoor(b){
 }
 async function goRoom(b,from=null,opening=false){
  window.__roomTour?.()
- $('modal').close();clear();closeDoor();travel++;$('hint').hidden=true;$('leave').hidden=false;inside=b;room=b;refresh();$('home').lastChild.textContent='마을로'
+ sound.play('room');sound.scene('room');$('modal').close();clear();closeDoor();travel++;$('hint').hidden=true;$('leave').hidden=false;inside=b;room=b;refresh();$('home').lastChild.textContent='마을로'
  if(opening){const f=$('fade');f.hidden=false;f.classList.add('on');await new Promise(r=>setTimeout(r,420))}
  const info=await window.enterRoom(b,{fromFrame:from})
  if(opening){const f=$('fade');f.classList.remove('on');setTimeout(()=>f.hidden=true,500)}
@@ -248,7 +250,7 @@ async function goRoom(b,from=null,opening=false){
  $('chips').replaceChildren();$('prev').hidden=$('next').hidden=true
 }
 async function enter(b,i=0){
- $('modal').close();clear();closeDoor();$('hint').hidden=true;$('leave').hidden=false;inside=b;room=null;refresh();$('home').lastChild.textContent='방으로'
+ sound.play('world');sound.scene('world');$('modal').close();clear();closeDoor();$('hint').hidden=true;$('leave').hidden=false;inside=b;room=null;refresh();$('home').lastChild.textContent='방으로'
  const q=b.q[i]||''
  $('story').hidden=false;$('titleBtn').textContent=b.t+' · '+pageText(b);$('titleBtn').onclick=()=>edit(b)
  $('storyText').textContent=q||'첫 문장을 남겨 풍경을 바꿔 보세요'
@@ -322,7 +324,7 @@ async function fetchSamples(){
 fetchSamples()
 
 let timer
-function toast(t){clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()=>$('tip').textContent='',3000)}
+function toast(t){if(t)sound.play('save');clearTimeout(timer);$('tip').textContent=t;timer=setTimeout(()=>$('tip').textContent='',3000)}
 function show(title,html=''){stop();$('body').innerHTML='<h2></h2>'+html;$('body').firstChild.textContent=title;$('modal').showModal();$('modal').scrollTop=0}
 $('close').onclick=()=>$('modal').close()
 function ico(e,icon,dot){if(icon)e.prepend(createElement(icon));else if(dot){const d=document.createElement('span');d.className='dot';d.style.background=dot;e.prepend(d)}return e}
