@@ -36,7 +36,9 @@ function records(b){
 function cover(b,size='m'){
  const c=el('div','cov '+size);c.style.setProperty('--c',b.c||'#c88')
  const fake=()=>{c.classList.add('drawn');c.replaceChildren(el('b',null,b.t),el('small',null,b.a||''))}
- if(b.cover){const img=new Image();img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=b.cover;img.onerror=fake;c.append(img)}else fake()
+ if(b.cover){const img=new Image();img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=b.cover;img.onerror=fake;c.append(img)}else{fake()
+  // no cover yet: look one up once, and swap it in when it has loaded
+  C.findCover?.(b).then(u=>{if(!u||!c.isConnected&&!c.parentNode)return;const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onload=()=>{c.classList.remove('drawn');c.replaceChildren(img);if(b.p>=100)c.append(el('span','badge','완독'))};img.src=u})}
  if(b.p>=100)c.append(el('span','badge','완독'))
  return c
 }

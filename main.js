@@ -6,6 +6,10 @@ import {BrowserMultiFormatReader} from '@zxing/library'
 import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
 document.querySelectorAll('[data-i]').forEach(e=>e.prepend(createElement(icons[e.dataset.i])))
+// covers for the starter books (and anyone who adds the same title): Aladin's cover images, linked, not copied
+const A='https://image.aladin.co.kr/product/'
+const PRESET_COVER={'어린 왕자':A+'6853/49/cover500/8932917248_2.jpg','코스모스':A+'54/7/cover500/898371154x_2.jpg','여행의 이유':A+'18827/60/cover500/8954655971_3.jpg',
+ '서시':A+'7236/94/cover500/s632636015_1.jpg','데미안':A+'2174/21/cover500/8954620140_3.jpg','이기적 유전자':A+'85/51/cover500/8932471118_1.jpg','노인과 바다':A+'1452/24/cover500/8937462788_3.jpg'}
 const DEMO_EM={'어린 왕자':'wateringcan','코스모스':'binocular','여행의 이유':'suitcase','서시':'oillamp','데미안':'bust','이기적 유전자':'chemistry'}
 let books=JSON.parse(localStorage.grove||'null')||[
 ['어린 왕자','앙투안 드 생텍쥐페리','소설','#ed7655',[150,150],['가장 중요한 건 눈에 보이지 않아.','사막이 아름다운 건 어딘가에 우물을 숨기고 있기 때문이야.'],'planet'],
@@ -328,6 +332,22 @@ $('info').onclick=()=>show('책마을 산책법','<p>책은 장르마다 색이 
 $('shelf').onclick=()=>shelf()
 // bookshelf: search, status filter, sort, grouped by district (genre); jump straight to a building or into its archive
 function shelf(){lib.open('shelf')}
+// real covers for books saved without one: ask the book search once per book (Kakao first when its key is set),
+// keep a result whose title matches, and remember the try so a missing cover isn't asked for again for a week
+const coverJobs=new Map();let coverQueue=Promise.resolve()
+function findCover(b){
+ if(!b.cover&&PRESET_COVER[b.t]){b.cover=PRESET_COVER[b.t];localStorage.grove=JSON.stringify(books)}
+ if(b.cover)return Promise.resolve(b.cover)
+ if(b.coverTry&&Date.now()-b.coverTry<7*864e5)return Promise.resolve('')
+ if(coverJobs.has(b))return coverJobs.get(b)
+ const norm=s=>(s||'').toLowerCase().replace(/[\s.,:;'"!?·()\[\]{}<>《》「」『』-]/g,'')
+ const job=coverQueue=coverQueue.then(async()=>{
+  let list=[];try{list=await searchBooks(b.a?b.t+' '+b.a.split(/[ ,]/)[0]:b.t);if(!list.some(o=>o.cover))list=list.concat(await searchBooks(b.t))}catch{}
+  const t=norm(b.t),a=norm(b.a).slice(0,2),ok=o=>o.cover&&(norm(o.t)===t||norm(o.t).startsWith(t)||t.startsWith(norm(o.t))&&norm(o.t).length>1)
+  const pick=list.find(o=>ok(o)&&(!a||norm(o.a).includes(a)))||list.find(ok)
+  if(list.length)b.coverTry=Date.now();if(pick){b.cover=pick.cover;if(!b.isbn&&pick.isbn)b.isbn=pick.isbn}
+  localStorage.grove=JSON.stringify(books);return b.cover||''})
+ coverJobs.set(b,job);return job}
 {const fb=document.createElement('button');fb.id='find';fb.setAttribute('aria-label','내 서재');fb.append(createElement(Search),'서재');fb.onclick=()=>shelf();$('add').before(fb)}
 // village map: one tidy island, each genre district a plot on it, each book a small building with a name tag.
 // Drag to move, wheel to zoom, click a plot or a building to travel there.
@@ -648,7 +668,7 @@ function keysDialog(){const k=keys()
   const kr=list.filter(o=>o.source==='카카오 책'||o.source==='국립중앙도서관').length
   $('kstat').textContent=bad.length?bad.join(', ')+' 키가 맞지 않아요. 다시 확인해 주세요.':nk.kakao||nk.nl?'연결됐어요. 시험 검색에서 '+kr+'권을 찾았어요.':'키를 지웠어요.'}
 }
-const lib=initLibrary({books,get stats(){return stats},saveStats,cardOf,pageText,pageOf,pace,setPages,touch,markDay,streak,toast,save:refresh,
+const lib=initLibrary({findCover,books,get stats(){return stats},saveStats,cardOf,pageText,pageOf,pace,setPages,touch,markDay,streak,toast,save:refresh,
  edit:b=>edit(b),progress,journal,feed,quests:b=>quests(b),people:b=>peopleBook(b),village:b=>village(b),goRoom:b=>goRoom(b,null,true),keys:keysDialog,
  remove:b=>{const i=books.indexOf(b);if(i<0)return;books.splice(i,1);refresh();village()}})
 window.openLibrary=t=>lib.open(t)
