@@ -329,128 +329,78 @@ $('shelf').onclick=()=>shelf()
 // bookshelf: search, status filter, sort, grouped by district (genre); jump straight to a building or into its archive
 function shelf(){lib.open('shelf')}
 {const fb=document.createElement('button');fb.id='find';fb.setAttribute('aria-label','내 서재');fb.append(createElement(Search),'서재');fb.onclick=()=>shelf();$('add').before(fb)}
-// village map: a picture-book island in a calm sea. Each genre district is a fenced plot with a ribbon name,
-// each book a little house with a name card. Drag to move, wheel or the buttons to zoom, click to travel there.
+// village map: one tidy island, each genre district a plot on it, each book a small building with a name tag.
+// Drag to move, wheel to zoom, click a plot or a building to travel there.
 function villageMap(){
  const W=window.__wild,D=W?.districts?.()||[]
  if(!D.length)return toast('마을을 불러오는 중이에요')
- const portrait=innerWidth<innerHeight*.9,VW=1200,VH=portrait?Math.round(1200*innerHeight/innerWidth):820,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
- svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','책마을 지도')
+ const VW=1200,VH=820,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+ svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`)
  const el=(t,a,p=svg)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e}
  const tone=(hex,k)=>{const c=parseInt(hex.slice(1),16),m=v=>Math.round(k<1?v*k:v+(255-v)*(k-1));return '#'+[c>>16,c>>8&255,c&255].map(v=>Math.max(0,Math.min(255,m(v))).toString(16).padStart(2,'0')).join('')}
  const textW=(t,px)=>Array.from(t).reduce((s,ch)=>s+(/[ㄱ-힝]/.test(ch)?px*.98:px*.56),0)
- let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
  // grid of plots
- // a phone held upright stacks the districts in one column so each stays readable
- const n=D.length,cols=portrait?(n<=4?1:2):n<=2?n:n<=4?2:3,rows=Math.ceil(n/cols),gap=64,X0=portrait?150:170,Y0=170,AW=portrait?480:860,AH=portrait?Math.max(470,rows*300):470
- const pw=(AW-gap*(cols-1))/cols,ph=Math.min(portrait?300:260,(AH-gap*(rows-1))/rows),top=Y0+(AH-(ph*rows+gap*(rows-1)))/2
+ const n=D.length,cols=n<=2?n:n<=4?2:3,rows=Math.ceil(n/cols),gap=46,X0=150,Y0=150,AW=900,AH=500
+ const pw=(AW-gap*(cols-1))/cols,ph=Math.min(280,(AH-gap*(rows-1))/rows),top=Y0+(AH-(ph*rows+gap*(rows-1)))/2
  const plots=D.map((d,i)=>{const c=i%cols,r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),off=(cols-inRow)*(pw+gap)/2;return {d,x:X0+off+c*(pw+gap),y:top+r*(ph+gap),w:pw,h:ph}})
- const minX=Math.min(...plots.map(p=>p.x))-84,maxX=Math.max(...plots.map(p=>p.x+p.w))+84,minY=Math.min(...plots.map(p=>p.y))-92,maxY=Math.max(...plots.map(p=>p.y+p.h))+76
- const defs=el('defs',{})
- const pat=el('pattern',{id:'waves',width:64,height:40,patternUnits:'userSpaceOnUse'},defs)
- el('path',{d:'M6 14 q6 -5 12 0 t12 0 M38 32 q6 -5 12 0 t12 0',class:'wave'},pat)
- const sh=el('filter',{id:'soft',x:'-30%',y:'-30%',width:'160%',height:'170%'},defs);el('feDropShadow',{dx:0,dy:3,stdDeviation:3,'flood-color':'#3a2a1c','flood-opacity':.16},sh)
- el('rect',{x:-2000,y:-2000,width:VW+4000,height:VH+4000,class:'sea'})
- el('rect',{x:-2000,y:-2000,width:VW+4000,height:VH+4000,fill:'url(#waves)'})
- const world=el('g',{class:'world'})
- // island outline: a rounded rectangle with a gentle hand-drawn wobble
- const blob=(x0,y0,x1,y1,r,amp)=>{const pts=[],P=(x,y)=>pts.push([x,y]),seg=26
-  const edge=(ax,ay,bx,by)=>{const L=Math.hypot(bx-ax,by-ay),k=Math.max(2,Math.round(L/seg)),nx=(by-ay)/L,ny=-(bx-ax)/L;for(let i=0;i<k;i++){const t=i/k,w=Math.sin(t*Math.PI*3+ax*.01)*amp*.6+(rnd()-.5)*amp;P(ax+(bx-ax)*t+nx*w,ay+(by-ay)*t+ny*w)}}
-  const arc=(cx,cy,a0)=>{for(let i=0;i<6;i++){const a=a0+i/6*Math.PI/2;P(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}}
-  edge(x0+r,y0,x1-r,y0);arc(x1-r,y0+r,-Math.PI/2);edge(x1,y0+r,x1,y1-r);arc(x1-r,y1-r,0);edge(x1-r,y1,x0+r,y1);arc(x0+r,y1-r,Math.PI/2);edge(x0,y1-r,x0,y0+r);arc(x0+r,y0+r,Math.PI)
-  let d='';for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];d+=(i?' Q':'M'+((pts[pts.length-1][0]+a[0])/2).toFixed(1)+' '+((pts[pts.length-1][1]+a[1])/2).toFixed(1)+' Q')+a[0].toFixed(1)+' '+a[1].toFixed(1)+' '+m[0].toFixed(1)+' '+m[1].toFixed(1)}return d+'Z'}
- const ring=blob(minX-26,minY-22,maxX+26,maxY+30,110,10)
- el('path',{d:ring,class:'shallow'},world)
- const isl=blob(minX,minY,maxX,maxY,96,7)
- el('path',{d:isl,class:'cliff',transform:'translate(0 16)'},world)
- el('path',{d:isl,class:'sand',transform:'translate(0 6)'},world)
+ const minX=Math.min(...plots.map(p=>p.x))-70,maxX=Math.max(...plots.map(p=>p.x+p.w))+70,minY=Math.min(...plots.map(p=>p.y))-80,maxY=Math.max(...plots.map(p=>p.y+p.h))+60
+ const world=el('g',{})
+ // island: earth side, grass top, a lighter rim
+ const isl=`M${minX+80} ${minY} H${maxX-80} Q${maxX} ${minY} ${maxX} ${minY+80} V${maxY-80} Q${maxX} ${maxY} ${maxX-80} ${maxY} H${minX+80} Q${minX} ${maxY} ${minX} ${maxY-80} V${minY+80} Q${minX} ${minY} ${minX+80} ${minY}Z`
+ el('path',{d:isl,class:'earth',transform:'translate(0 34)'},world)
+ el('path',{d:isl,class:'cliff',transform:'translate(0 14)'},world)
  el('path',{d:isl,class:'grass'},world)
- // little boat and a compass in the sea
- const boat=el('g',{class:'boat',transform:`translate(${maxX+70} ${maxY-30})`},world)
- el('path',{d:'M-22 0 H22 L14 12 H-14Z',class:'hull'},boat);el('path',{d:'M0 -2 V-34 L20 -6Z',class:'sail'},boat);el('path',{d:'M-30 18 q8 -5 16 0 t16 0 t16 0',class:'wave'},boat)
- const cmp=el('g',{class:'compass',transform:`translate(${minX-60} ${minY+40})`},world)
- el('circle',{r:24},cmp);el('path',{d:'M0 -20 L6 0 L0 20 L-6 0Z'},cmp);el('path',{d:'M0 -20 L6 0 L-6 0Z',class:'n'},cmp);const nt=el('text',{y:-30},cmp);nt.textContent='N'
- // roads: a loop round the plots and lanes between them
+ // roads along the gaps and round the plots
  const roads=el('g',{class:'roads'},world)
- const loop=`M${minX+44} ${minY+52} H${maxX-44} V${maxY-36} H${minX+44}Z`
- const lanes=[];for(let c=1;c<cols;c++){const x=X0+c*(pw+gap)-gap/2;lanes.push(`M${x} ${minY+52} V${maxY-36}`)}
- for(let r=1;r<rows;r++){const y=top+r*(ph+gap)-gap/2;lanes.push(`M${minX+44} ${y} H${maxX-44}`)}
- for(const cls of ['edge','fill','dash'])for(const d of [loop,...lanes])el('path',{d,class:cls,rx:20},roads)
- // trees and bushes along the shore
- const tree=(x,y,k,p=world)=>{const g=el('g',{class:'tree',transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},p);el('ellipse',{cx:2,cy:13,rx:12,ry:4,class:'shade'},g);el('rect',{x:-2.5,y:0,width:5,height:12,rx:2,class:'trunk'},g)
-  const r=k%3?11:14;el('circle',{cx:0,cy:-5,r,class:k%2?'leaf2':'leaf'},g);el('circle',{cx:-r*.35,cy:-5-r*.35,r:r*.38,class:'shine'},g);return g}
- for(let x=minX+30;x<maxX-20;x+=58+rnd()*30){tree(x,minY+22+rnd()*6,Math.round(x));if(rnd()>.25)tree(x+20,maxY-8+rnd()*6,Math.round(x)+1)}
- for(let y=minY+100;y<maxY-50;y+=70+rnd()*30){tree(minX+18+rnd()*6,y,Math.round(y));tree(maxX-18-rnd()*6,y+30,Math.round(y)+1)}
- const p=W.player.position,here=D.find(d=>p.z<=d.z0&&p.z>=d.z1)||D.slice().sort((a,b)=>Math.min(Math.abs(p.z-a.z0),Math.abs(p.z-a.z1))-Math.min(Math.abs(p.z-b.z0),Math.abs(p.z-b.z1)))[0]
- let dragged=false,tip=null
- const houses=[]
- // one house size for the whole map, the largest that fits the busiest plot
- const HS=Math.min(portrait?1.5:1.25,...plots.map(pl=>{const k=pl.d.books.length,bc=Math.min(k,3),br=Math.ceil(k/bc);return Math.min((pl.h-56)/br/120+.3,pl.w/bc/124)}))
- plots.forEach((pl,pi)=>{const info=window.genreInfo?.(pl.d.g)||{name:pl.d.g,color:'#888888'},col=info.color,g=el('g',{class:'plot',tabindex:0,role:'button','aria-label':info.name+'으로 가기'},world)
-  const go=()=>{if(!dragged){close();village(pl.d.books[0])}};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}
-  el('rect',{x:pl.x,y:pl.y,width:pl.w,height:pl.h,rx:30,fill:tone(col,1.8),class:'lawn'},g)
-  el('rect',{x:pl.x+6,y:pl.y+6,width:pl.w-12,height:pl.h-12,rx:24,stroke:tone(col,.85),class:'fence'},g)
-  // a few flowers in the corners
-  for(let k=0;k<7;k++){const fx=pl.x+18+rnd()*(pl.w-36),fy=pl.y+pl.h-20-rnd()*22;el('circle',{cx:fx,cy:fy,r:2.6,fill:k%2?'#fff6e2':tone(col,1.25),class:'flower'},g)}
-  // a small tree in each lower corner
-  tree(pl.x+30,pl.y+pl.h-34,pi,g);tree(pl.x+52,pl.y+pl.h-24,pi+1,g);if(pl.d.books.length<3)tree(pl.x+pl.w-34,pl.y+pl.h-58,pi+2,g)
-  // ribbon name tag, the bookmark is the map's signature
-  const nm=info.name,tw=textW(nm,16)+34,tag=el('g',{class:'ribbon',transform:`translate(${pl.x+22} ${pl.y-17})`},g)
-  el('path',{d:`M0 0 H${tw} L${tw-9} 17 L${tw} 34 H0Z`,fill:col},tag);const tt=el('text',{x:(tw-9)/2,y:22,class:'ptag'},tag);tt.textContent=nm
-  const ct=el('text',{x:pl.x+pl.w-14,y:pl.y-8,class:'pcount'},g);ct.textContent=pl.d.books.length+'권'
-  // houses
-  const bs=pl.d.books,k=bs.length,bc=Math.min(k,3),br=Math.ceil(k/bc),cw=pl.w/bc,rh=(pl.h-56)/br
-  bs.forEach((b,i)=>{const cx=pl.x+cw*(i%bc+.5),cy=pl.y+60+rh*(Math.floor(i/bc)+.5)+10,lv=window.bookLevel?.(b.p)??0,c=b.c||col,s=HS
-   const pos=el('g',{transform:`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${s.toFixed(2)})`},g)
-   const h=el('g',{class:'bld',tabindex:0,role:'button','aria-label':b.t+' · Lv.'+lv},pos);h.style.setProperty('--d',(pi*90+i*60)+'ms')
-   const goB=e=>{e?.stopPropagation();if(!dragged){close();village(b)}};h.onclick=goB;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goB(e)}}
-   el('ellipse',{cx:2,cy:28,rx:34,ry:7,class:'shade'},h)
-   const body=el('g',{class:'house'},h)
-   el('rect',{x:-24,y:-6,width:48,height:34,rx:6,class:'wall'},body)
-   el('rect',{x:14,y:-30,width:8,height:16,rx:2,fill:tone(c,.62)},body)
-   el('path',{d:'M-31 -2 Q-31 -6 -28 -9 L-3 -31 Q0 -34 3 -31 L28 -9 Q31 -6 31 -2 Q31 1 27 1 H-27 Q-31 1 -31 -2Z',fill:c},body)
-   el('path',{d:'M-22 -8 L0 -27',class:'roofline'},body)
-   el('path',{d:'M-6 28 V16 Q-6 10 0 10 Q6 10 6 16 V28Z',fill:tone(c,.55)},body)
-   el('rect',{x:-19,y:6,width:9,height:9,rx:2.5,class:'win'},body);el('rect',{x:11,y:6,width:9,height:9,rx:2.5,class:'win'},body)
-   el('circle',{cx:-27,cy:25,r:6,class:'bush'},body);el('circle',{cx:27,cy:25,r:5,class:'bush'},body)
-   if(lv>=5){const f=el('g',{class:'flag',transform:'translate(0 -31)'},body);el('path',{d:'M0 0 V-18',class:'pole'},f);el('path',{d:'M0 -18 L14 -13 L0 -8Z',fill:'#f2b33d'},f)}
-   // name card
-   const label=b.t.length>9?b.t.slice(0,9)+'…':b.t,sub='Lv.'+lv+' · '+(window.emblemOf?.(b).label||''),lw=Math.max(textW(label,14),textW(sub,11))+26
-   const t=el('g',{class:'tag',transform:'translate(0 -66)'},h)
-   el('rect',{x:-lw/2,y:-22,width:lw,height:40,rx:12},t);el('path',{d:'M-6 17.5 L0 24 L6 17.5Z'},t)
-   const t1=el('text',{y:-5,class:'t1'},t);t1.textContent=label;const t2=el('text',{y:11,class:'t2'},t);t2.textContent=sub
-   houses.push({h,b,pl})})
-  if(pl.d===here){const ax=pl.x+pl.w-34,ay=pl.y+pl.h-20,me=el('g',{class:'me',transform:`translate(${ax} ${ay})`},g)
-   el('circle',{r:16,class:'pulse'},me);el('path',{d:'M0 8 C-10 -2 -14 -8 -14 -14 A14 14 0 0 1 14 -14 C14 -8 10 -2 0 8Z',class:'pin'},me);const mt=el('text',{y:-9},me);mt.textContent='나'}
- })
- // view box, eased for the buttons
- const fit={x:minX-110,y:minY-70,w:maxX-minX+220,h:0};fit.h=fit.w*VH/VW;if(maxY-minY+150>fit.h){fit.h=maxY-minY+150;fit.w=fit.h*VW/VH;fit.x=(minX+maxX)/2-fit.w/2}fit.y=(minY+maxY)/2-fit.h/2+10
- let vb={...fit},anim=0;const setVB=()=>svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);setVB()
- const flyTo=to=>{cancelAnimationFrame(anim);const from={...vb},t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:380
-  const step=now=>{const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3);for(const k in vb)vb[k]=from[k]+(to[k]-from[k])*e;setVB();if(t<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
- const zoomBy=(k,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2)=>{const nw=Math.min(fit.w*1.25,Math.max(fit.w*.32,vb.w*k)),f=nw/vb.w;return {x:cx-(cx-vb.x)*f,y:cy-(cy-vb.y)*f,w:nw,h:vb.h*f}}
- svg.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(anim);const r=svg.getBoundingClientRect();vb=zoomBy(Math.exp(e.deltaY*.0015),vb.x+(e.clientX-r.left)/r.width*vb.w,vb.y+(e.clientY-r.top)/r.height*vb.h);setVB()},{passive:false})
- let start=null;svg.onpointerdown=e=>{cancelAnimationFrame(anim);start={x:e.clientX,y:e.clientY,vb:{...vb}};dragged=false}
- svg.onpointermove=e=>{if(!start)return;const r=svg.getBoundingClientRect(),dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>5){dragged=true;svg.classList.add('dragging')}if(!dragged)return
+ el('rect',{x:minX+34,y:minY+40,width:maxX-minX-68,height:maxY-minY-74,rx:58},roads)
+ for(let c=1;c<cols;c++){const x=X0+c*(pw+gap)-gap/2;el('line',{x1:x,y1:minY+40,x2:x,y2:maxY-34},roads)}
+ for(let r=1;r<rows;r++){const y=top+r*(ph+gap)-gap/2;el('line',{x1:minX+34,y1:y,x2:maxX-34,y2:y},roads)}
+ // a few tidy trees on the rim
+ const tr=[];for(let x=minX+60;x<maxX-40;x+=92)tr.push([x,minY+18],[x+46,maxY-14]);for(let y=minY+110;y<maxY-60;y+=96)tr.push([minX+14,y],[maxX-14,y+40])
+ tr.forEach(([x,y],k)=>{const g=el('g',{class:'tree',transform:`translate(${x} ${y})`},world);el('ellipse',{cx:0,cy:12,rx:11,ry:4,class:'shade'},g);el('rect',{x:-2,y:0,width:4,height:11,class:'trunk'},g);el('circle',{cx:0,cy:-4,r:k%3?11:13,class:k%2?'leaf2':'leaf'},g)})
+ const p=W.player.position,here=D.find(d=>p.z<=d.z0&&p.z>=d.z1)
+ let dragged=false
+ for(const pl of plots){const info=window.genreInfo?.(pl.d.g)||{name:pl.d.g,color:'#888'},col=info.color,g=el('g',{class:'plot'},world)
+  g.onclick=()=>{if(!dragged){close();village(pl.d.books[0])}}
+  el('rect',{x:pl.x,y:pl.y,width:pl.w,height:pl.h,rx:26,fill:tone(col,1.62),stroke:tone(col,.92),'stroke-width':3},g)
+  // district name tag
+  const nm=info.name,tw=textW(nm,17)+30,tag=el('g',{transform:`translate(${pl.x+18} ${pl.y-16})`},g)
+  el('rect',{width:tw,height:32,rx:16,fill:col},tag);const tt=el('text',{x:tw/2,y:21,class:'ptag'},tag);tt.textContent=nm
+  const ct=el('text',{x:pl.x+pl.w-18,y:pl.y+26,class:'pcount'},g);ct.textContent=pl.d.books.length+'권'
+  if(pl.d===here){const me=el('g',{class:'me',transform:`translate(${pl.x+pl.w-30} ${pl.y+pl.h-22})`},g);el('circle',{r:13},me);const mt=el('text',{y:4.5},me);mt.textContent='나'}
+  // buildings
+  const bs=pl.d.books,k=bs.length,bc=Math.min(k,3),br=Math.ceil(k/bc),cw=pl.w/bc,rh=(pl.h-40)/br
+  bs.forEach((b,i)=>{const cx=pl.x+cw*(i%bc+.5),cy=pl.y+48+rh*(Math.floor(i/bc)+.5)+14,lv=window.bookLevel?.(b.p)??0,c=b.c||col,s=Math.min(1.15,rh/120+.25)
+   const h=el('g',{class:'bld',transform:`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${s.toFixed(2)})`},g)
+   h.onclick=e=>{e.stopPropagation();if(!dragged){close();village(b)}}
+   el('ellipse',{cx:4,cy:26,rx:34,ry:7,class:'shade'},h)
+   // flat isometric house: front, side, roof
+   el('path',{d:'M-22 -6 H14 V24 H-22Z',fill:'#fbf4e8'},h)
+   el('path',{d:'M14 -6 L26 -14 V16 L14 24Z',fill:'#e4d6c2'},h)
+   el('path',{d:'M-27 -4 L-4 -28 L19 -4Z',fill:c},h)
+   el('path',{d:'M-4 -28 L8 -36 L31 -12 L19 -4Z',fill:tone(c,.72)},h)
+   el('rect',{x:-8,y:8,width:9,height:16,rx:2,fill:tone(c,.6)},h)
+   el('rect',{x:-18,y:2,width:7,height:7,rx:1.5,class:'win'},h);el('rect',{x:4,y:2,width:7,height:7,rx:1.5,class:'win'},h)
+   if(lv>=5){const st=el('path',{d:'M36 -30 l3 6 6 1 -4.5 4 1 6.5 -5.5 -3 -5.5 3 1 -6.5 -4.5 -4 6 -1z',class:'star'},h)}
+   // name tag with pointer
+   const label=b.t.length>9?b.t.slice(0,9)+'…':b.t,sub='Lv.'+lv+' · '+(window.emblemOf?.(b).label||''),lw=Math.max(textW(label,14),textW(sub,11))+24,ty=-62
+   const t=el('g',{class:'tag',transform:`translate(0 ${ty})`},h)
+   el('rect',{x:-lw/2,y:-22,width:lw,height:40,rx:10},t);el('path',{d:'M-6 18 L0 25 L6 18Z'},t)
+   const t1=el('text',{y:-5,class:'t1'},t);t1.textContent=label;const t2=el('text',{y:11,class:'t2'},t);t2.textContent=sub})
+ }
+ // drag to move, wheel to zoom
+ let vb={x:0,y:0,w:VW,h:VH};const setVB=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)
+ svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),k=Math.exp(e.deltaY*.0015),nw=Math.min(VW*1.2,Math.max(VW*.35,vb.w*k)),f=nw/vb.w
+  const mx=vb.x+(e.clientX-r.left)/r.width*vb.w,my=vb.y+(e.clientY-r.top)/r.height*vb.h;vb={x:mx-(mx-vb.x)*f,y:my-(my-vb.y)*f,w:nw,h:vb.h*f};setVB()},{passive:false})
+ let start=null;svg.onpointerdown=e=>{start={x:e.clientX,y:e.clientY,vb:{...vb}};dragged=false}
+ svg.onpointermove=e=>{if(!start)return;const r=svg.getBoundingClientRect(),dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>5)dragged=true;if(!dragged)return
   vb.x=start.vb.x-dx/r.width*vb.w;vb.y=start.vb.y-dy/r.height*vb.h;setVB()}
- svg.onpointerup=svg.onpointerleave=()=>{start=null;svg.classList.remove('dragging');setTimeout(()=>dragged=false,0)}
- const box=document.createElement('div');box.id='map'
- box.innerHTML='<header><div><b>책마을 지도</b><span>집을 누르면 그 책으로, 구역을 누르면 그 구역으로 가요</span></div><button class=mclose aria-label="닫기">닫기 <kbd>Esc</kbd></button></header><div class=mtools><button data-z=in aria-label="확대">+</button><button data-z=out aria-label="축소">−</button><button data-z=fit>전체</button>'+(here?'<button data-z=me>내 위치</button>':'')+'</div><ol class=mlegend></ol>'
- box.append(svg)
- // legend: one row per district, also a quick way in
- const lg=box.querySelector('.mlegend');plots.forEach(pl=>{const info=window.genreInfo?.(pl.d.g)||{name:pl.d.g,color:'#888'},li=document.createElement('li'),b=document.createElement('button')
-  b.innerHTML='<i></i><span></span><small></small>';b.querySelector('i').style.background=info.color;b.querySelector('span').textContent=info.name;b.querySelector('small').textContent=pl.d.books.length+'권'
-  b.onmouseenter=b.onfocus=()=>flyTo({...zoomBy(1),...(()=>{const w=Math.max(pl.w,pl.h*VW/VH)*1.7,h=w*VH/VW;return {x:pl.x+pl.w/2-w/2,y:pl.y+pl.h/2-h/2,w,h}})()})
-  b.onclick=()=>{close();village(pl.d.books[0])};li.append(b);lg.append(li)})
- lg.onmouseleave=()=>flyTo(fit)
- box.querySelector('.mtools').onclick=e=>{const z=e.target.closest('button')?.dataset.z;if(!z)return
-  if(z==='in')flyTo(zoomBy(.7));else if(z==='out')flyTo(zoomBy(1/.7));else if(z==='fit')flyTo(fit)
-  else{const pl=plots.find(o=>o.d===here),w=fit.w*.5,h=w*VH/VW;flyTo({x:pl.x+pl.w/2-w/2,y:pl.y+pl.h/2-h/2,w,h})}}
- document.body.append(box);stop()
- function close(){cancelAnimationFrame(anim);box.remove();removeEventListener('keydown',esc,true)}
- const esc=e=>{if(e.key==='Escape'||e.key==='m'||e.key==='M'||e.key==='ㅡ'){if(e.target.closest?.('input,textarea'))return;e.stopPropagation();e.preventDefault();close()}
-  else if(e.key==='+'||e.key==='='){flyTo(zoomBy(.7))}else if(e.key==='-'){flyTo(zoomBy(1/.7))}};addEventListener('keydown',esc,true)
- box.querySelector('.mclose').onclick=close
+ svg.onpointerup=svg.onpointerleave=()=>{start=null;setTimeout(()=>dragged=false,0)}
+ const box=document.createElement('div');box.id='map';box.innerHTML='<header><b>책마을 지도</b><span>구역이나 건물을 누르면 그곳으로 가요</span><button aria-label="닫기">닫기</button></header>'
+ box.append(svg);document.body.append(box);stop()
+ function close(){box.remove();removeEventListener('keydown',esc,true)}
+ const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};addEventListener('keydown',esc,true)
+ box.querySelector('button').onclick=close
 }
 {const mb=document.createElement('button');mb.id='mapBtn';mb.setAttribute('aria-label','마을 지도');mb.append(createElement(MapIcon),'지도');mb.onclick=()=>inside?toast('마을에서 볼 수 있어요'):villageMap();$('find').before(mb)}
 $('notes').onclick=()=>gallery()
@@ -609,9 +559,8 @@ function questBoard(){
   e.querySelector('small').textContent=next?'다음: '+next.title:locked?'Lv.'+locked.lv+'에 '+locked.title+' 열림':'모두 완료'
   e.querySelector('em').textContent=n?n+'개 열림':done+'/'+st.length+' 완료';if(n)e.classList.add('hot')})
 }
-function dockBtn(icon,label,fn,{primary=false,id='',badge=0,key=''}={}){
+function dockBtn(icon,label,fn,{primary=false,id='',badge=0}={}){
  const b=document.createElement('button');if(id)b.id=id;if(primary)b.className='primary';b.setAttribute('aria-label',label+(badge?' · '+badge:''))
- if(key){b.dataset.key=key;b.setAttribute('aria-keyshortcuts',key)}
  b.append(createElement(icon));const s=document.createElement('span');s.textContent=label;b.append(s)
  if(badge){const i=document.createElement('i');i.textContent=badge;b.append(i)}
  b.onclick=fn;return b
@@ -626,24 +575,16 @@ function moreMenu(btn,entries){
  if(mob){m.style.right='12px';m.style.bottom=innerHeight-r.top+10+'px'}else{m.style.right=Math.max(12,innerWidth-r.right)+'px';m.style.top=r.bottom+10+'px'}
  setTimeout(()=>{const off=e=>{if(!m.contains(e.target)&&!btn.contains(e.target)){m.remove();removeEventListener('pointerdown',off,true)}};addEventListener('pointerdown',off,true)})
 }
-addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||$('modal').open||document.getElementById('map')||document.getElementById('coach')||document.body.classList.contains('lib-open'))return
- if(e.target.closest?.('input,select,textarea,[contenteditable]'))return
- const k=(e.code||'').replace('Key',''),b=document.querySelector('#dock button[data-key="'+k+'"]')
- if(b){e.preventDefault();b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),160);b.click()}})
 function renderDock(){
  let d=$('dock');if(!d){d=document.createElement('nav');d.id='dock';d.setAttribute('aria-label','할 수 있는 것');document.body.append(d)}
  $('more')?.remove()
  const b=inside,items=[]
  if(!b){const n=books.filter(o=>openQuestCount(o)).length
-  // every main thing in one row, the sentence button in the middle where the thumb rests
-  items.push(dockBtn(Library,'내 서재',()=>shelf(),{id:'dShelf',key:'B'}),dockBtn(MapIcon,'지도',()=>villageMap(),{id:'dMap',key:'M'}),
-   dockBtn(PenLine,'문장 남기기',()=>feed(),{id:'dFeed',primary:true,key:'N'}),
-   dockBtn(ListChecks,'퀘스트',questBoard,{id:'dQuest',badge:n,key:'Q'}),dockBtn(Quote,'문장함',()=>gallery(),{id:'dNotes',key:'G'}))}
+  const more=dockBtn(Ellipsis,'더보기',()=>moreMenu(more,[[PenLine,'문장 남기기',()=>feed()],[ListChecks,'읽기 퀘스트',questBoard,n],[Quote,'문장함',()=>gallery()]]),{id:'dMore',badge:n})
+  items.push(dockBtn(Library,'내 서재',()=>shelf(),{id:'dShelf'}),dockBtn(MapIcon,'지도',()=>villageMap(),{id:'dMap'}),more)}
  else{const n=openQuestCount(b)
-  items.push(dockBtn(NotebookPen,'감상 쓰기',()=>journal(b),{id:'dJournal',key:'J'}),dockBtn(ListChecks,'퀘스트',()=>quests(b),{id:'dQuest',badge:n,key:'Q'}),
-   dockBtn(ChartNoAxesColumn,'진도 기록',()=>progress(b),{id:'dProgress',primary:true,key:'P'}),
-   dockBtn(Quote,'이 책 문장',()=>gallery(b),{id:'dNotes',key:'G'}),dockBtn(PenLine,'문장 남기기',()=>feed('',b),{id:'dFeed',key:'N'}))}
+  const more=dockBtn(Ellipsis,'더보기',()=>moreMenu(more,[[ListChecks,'읽기 퀘스트',()=>quests(b),n],[Quote,'이 책 문장',()=>gallery(b)],[PenLine,'문장 남기기',()=>feed('',b)]]),{id:'dMore',badge:n})
+  items.push(dockBtn(ChartNoAxesColumn,'진도 기록',()=>progress(b),{id:'dProgress',primary:true}),dockBtn(NotebookPen,'감상 쓰기',()=>journal(b),{id:'dJournal'}),more)}
  d.replaceChildren(...items);document.body.classList.toggle('in-room',!!b)
 }
 
@@ -652,8 +593,7 @@ const TOURS={
  village:[
   {t:'책마을에 온 걸 환영해요',d:'읽는 책 한 권이 건물 한 채가 돼요. 기록을 남길수록 건물 주변이 꽃, 나무, 불빛으로 채워져요.'},
   {el:()=>$('add'),t:'1. 책 추가',d:'읽고 있는 책을 제목이나 ISBN으로 추가하면 마을에 건물이 생겨요.'},
-  {el:()=>$('dShelf'),t:'2. 내 서재',d:'읽은 쪽수, 별점, 한 줄 평을 기록하는 곳이에요.'},
-  {el:()=>$('dock'),t:'3. 아래 메뉴',d:'지도, 문장 남기기, 퀘스트, 문장함이 모두 여기 있어요. 버튼에 적힌 글자 키로도 열 수 있어요.'}],
+  {el:()=>$('dShelf'),t:'2. 내 서재',d:'읽은 쪽수, 별점, 한 줄 평을 기록하는 곳이에요. 나머지 기능은 더보기에 있어요.'}],
  room:[
   {t:'책의 방',d:'이 책만을 위한 방이에요. 벽의 액자, 책상, 칠판을 눌러 볼 수 있어요.'},
   {el:()=>$('dProgress'),t:'진도 기록',d:'읽은 쪽수를 적으면 레벨이 오르고 마을의 건물 주변이 더 풍성해져요.'},
