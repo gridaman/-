@@ -202,6 +202,9 @@ window.composeDistrict=async function(genre,books){
  const white=new THREE.MeshStandardMaterial({color:new THREE.Color('#f4f2ee').convertSRGBToLinear(),roughness:.35,metalness:.05})
  const tint=new THREE.MeshStandardMaterial({color:new THREE.Color(G.color).convertSRGBToLinear(),roughness:.4})
  const glowM=new THREE.MeshStandardMaterial({color:new THREE.Color(lighten(G.color,.4)).convertSRGBToLinear(),emissive:new THREE.Color(G.color).convertSRGBToLinear(),emissiveIntensity:1.1,roughness:.3})
+ // a genre with a hand-modelled gate (landmarks.js) gets it, still carrying this district's lit sign
+ const LG=window.genreGate?.(genre,{color:G.color,sign:gateSign(G,books)})
+ if(LG){if(G.petals)drift(LG,{count:40,w:26,d:16,h:9,y0:1,sprite:'disc',size:.35,color:G.petals,vy:-.4,sway:1,rand:r});if(G.stars)drift(LG,{count:40,w:26,d:16,h:12,y0:2,sprite:'spark1',size:.8,color:G.stars,add:true,vy:.2,twinkle:true,rand:r});return LG}
  const SPAN=10.6,TOP=9.2
  for(const sx of [-1,1]){
   const pyl=new THREE.Mesh(pill(1.5,TOP+1.2,1.5,.5),white);pyl.position.set(sx*SPAN,(TOP+1.2)/2,0);g.add(pyl)
