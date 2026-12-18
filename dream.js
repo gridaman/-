@@ -697,7 +697,9 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
  let focal=0;for(const [re,name,o] of NOUNS){if(!re.test(text)||focal>2)continue;const x=(focal%2?1:-1)*(7+focal*3)+(rand()-.5)*2,z=2-focal*7;if(walk(x,z)){kit.push([name,x,z,{...o,ry:(rand()-.5)*.8}]);focal++}}
  // a giant still-life of whatever the sentence names (a key, a clock, tea, a lamp…) at the centre of the world
  // the objects the sentence names stand together as a still-life in front of you; nothing else is invented
- const things=R.things||[]
+ // a sentence with its own hand-modelled scene (landmarks.js) shows that instead of the generic still-life
+ const scene=window.sentenceScene?.(text,{Y:(x,z)=>W.surfaceY(x,z)||0,night,wl:waterLevel});if(scene)g.add(scene)
+ const things=scene?[]:(R.things||[])
  const surface=things.find(t=>/table|Shelf/.test(t.model)),rest=things.filter(t=>t!==surface)
  if(surface){ // a table holds the other things, like a still-life
   const tz=-6,ty=W.surfaceY(0,tz)||0,hold=new THREE.Group();hold.position.set(0,ty,tz);hold.rotation.y=(rand()-.5)*.5;g.add(hold)
