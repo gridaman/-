@@ -85,7 +85,7 @@ function setCrackle(on){
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;f.type='highpass';f.frequency.value=1200;g.gain.value=.22;s.connect(f).connect(g).connect(musicBus);s.start();crackle=s}
  if(!on&&crackle){crackle.stop();crackle=null}
 }
-function musicLevel(){if(!ac)return;const v=mode==='all'?.75:0;musicBus.gain.cancelScheduledValues(now());musicBus.gain.setTargetAtTime(v,now(),.6)}
+function musicLevel(){if(!ac)return;const v=mode==='all'?1.4:0;musicBus.gain.cancelScheduledValues(now());musicBus.gain.setTargetAtTime(v,now(),.6)}
 
 function start(){
  if(started||mode==='off'&&!ac)return;if(!ctx())return;started=true
