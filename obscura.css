@@ -288,3 +288,23 @@ body.in-room #zoneBanner,body.in-room #ruler{display:none!important}
 #sound svg{width:14px;height:14px}
 #sound[aria-pressed=false]{opacity:.6}
 @media (max-width:760px){#sound{bottom:72px;left:88px}}
+/* cursor: a pen nib with a trailing ink ring (cursor.js, mouse only) */
+html.cc,html.cc *{cursor:none!important}
+html.cc input:not([type=range]):not([type=checkbox]):not([type=radio]),html.cc textarea{cursor:text!important}
+#cur{position:fixed;inset:0;margin:0;padding:0;border:0;background:none;width:100vw;height:100vh;max-width:none;max-height:none;overflow:visible;color:inherit;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .2s ease}
+#cur.on{opacity:1}
+#cur.text{opacity:0}
+#cur .nib{position:absolute;left:0;top:0;translate:calc(var(--x) - 2px) calc(var(--y) - 2px);transform-origin:2px 2px;transition:rotate .2s cubic-bezier(.2,.8,.2,1),scale .12s ease;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+#cur.hot .nib{rotate:-16deg}
+#cur.down .nib{scale:.84}
+#cur.drag .nib{opacity:0}
+#cur .ring{position:absolute;left:0;top:0;width:0;height:0}
+#cur .ring::before{content:'';position:absolute;left:0;top:0;width:14px;height:14px;translate:-50% -50%;border:1px solid rgba(242,239,233,.6);border-radius:22px;box-shadow:0 0 0 1px rgba(0,0,0,.18);transition:width .24s cubic-bezier(.2,.8,.2,1),height .24s cubic-bezier(.2,.8,.2,1),background-color .2s ease,border-color .2s ease}
+#cur.hot .ring::before{width:44px;height:44px;background:rgba(242,239,233,.12);border-color:rgba(242,239,233,.95)}
+#cur.down .ring::before{width:28px;height:28px;background:rgba(242,239,233,.22)}
+#cur.drag .ring::before{width:68px;height:36px;background:rgba(18,18,18,.25);border-color:rgba(242,239,233,.9)}
+#cur .ring i{position:absolute;top:0;translate:0 -54%;font:600 15px/1 Pretendard,"Apple SD Gothic Neo",sans-serif;font-style:normal;color:#f2efe9;opacity:0;transition:opacity .15s ease}
+#cur .ring i.l{left:-25px}#cur .ring i.r{left:17px}
+#cur.drag .ring i{opacity:1}
+.ink{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border:1.5px solid #f2efe9;border-radius:50%;pointer-events:none;z-index:2147482999;animation:ink .6s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ink{from{opacity:.8;transform:scale(.5)}to{opacity:0;transform:scale(3.6)}}
