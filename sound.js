@@ -130,7 +130,7 @@ function setScene(s){
 
 // ── toggle button
 const LABEL={all:'소리',sfx:'효과음만',off:'소리 끔'},ICON={all:Volume2,sfx:Volume1,off:VolumeX}
-function draw(b){b.replaceChildren(createElement(ICON[mode]),LABEL[mode]);b.setAttribute('aria-label','소리 설정: '+LABEL[mode]);b.setAttribute('aria-pressed',mode!=='off')}
+function draw(b){const eq=document.createElement('span');eq.className='eq';eq.innerHTML='<i></i><i></i><i></i>';b.replaceChildren(createElement(ICON[mode]),LABEL[mode],eq);b.setAttribute('aria-label','소리 설정: '+LABEL[mode]);b.setAttribute('aria-pressed',mode!=='off')}
 function cycle(){
  mode=MODES[(MODES.indexOf(mode)+1)%3];localStorage[KEY]=mode;draw(document.getElementById('sound'))
  if(mode!=='off'){start();sfxBus&&sfxBus.gain.setTargetAtTime(.85,now(),.05)}else if(sfxBus)sfxBus.gain.setTargetAtTime(0,now(),.05)
@@ -138,14 +138,24 @@ function cycle(){
 }
 
 export function initSound(){
- const b=document.createElement('button');b.id='sound';b.type='button';draw(b);b.onclick=e=>{e.stopPropagation();cycle()};document.body.append(b)
+ const b=document.createElement('button');b.id='sound';b.type='button';draw(b);document.body.append(b)
+ // when the browser holds the sound back, this button unlocks it instead of changing the mode
+ b.onclick=e=>{e.stopPropagation()
+  if(b.classList.contains('blocked')){gestured=true;start();ac?.resume().then(()=>{fx.save();watch()}).catch(()=>watch());return}
+  cycle()}
+ const watch=()=>{
+  const blocked=gestured&&mode!=='off'&&(!ac||ac.state!=='running')
+  b.classList.toggle('blocked',blocked);b.classList.toggle('live',!blocked&&mode!=='off'&&!!an&&window.__snd.level()>.002)
+  const lab=blocked?'눌러서 소리 켜기':LABEL[mode];if(b.childNodes[1]?.textContent!==lab){b.childNodes[1].textContent=lab;b.setAttribute('aria-label','소리 설정: '+lab)}
+  b.title=blocked?'브라우저가 소리를 막고 있어요. 눌러서 켜 주세요':(ac?'소리 상태: '+ac.state:'')}
+ setInterval(watch,400)
  // browsers allow audio only after a gesture
  // Safari counts only some events as a gesture, so keep trying on each until the context runs.
  const EV=['pointerdown','pointerup','mousedown','click','touchend','keydown']
  const go=()=>{gestured=true;if(mode==='off')return;start();if(!ac)return
   if(ac.state!=='running')ac.resume().catch(()=>{})
   try{const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start()}catch{}
-  if(ac.state==='running')EV.forEach(e=>removeEventListener(e,go,true))}
+  }
  EV.forEach(e=>addEventListener(e,go,true))
  addEventListener('click',e=>{const t=e.target.closest?.('button,.bld,.bkhit,.rcard,a,[role=button]');if(t&&t.id!=='sound')play('click')},true)
  const m=document.getElementById('modal');if(m)new MutationObserver(()=>play(m.open?'open':'close')).observe(m,{attributes:true,attributeFilter:['open']})
