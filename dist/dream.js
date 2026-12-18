@@ -699,6 +699,10 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
  // the objects the sentence names stand together as a still-life in front of you; nothing else is invented
  // a sentence with its own hand-modelled scene (landmarks.js) shows that instead of the generic still-life
  const scene=window.sentenceScene?.(text,{Y:(x,z)=>W.surfaceY(x,z)||0,night,wl:waterLevel});if(scene)g.add(scene)
+ // keep the generic city/kit pieces off the ground a scene claims for itself
+ const F0=scene?.userData.foot,avoid=F0?(x,z,pad)=>{const s=scene.scale.x,lx=(x-scene.position.x)/s,lz=(z-scene.position.z)/s,p=pad/s;return lx>F0[0]-p&&lx<F0[1]+p&&lz>F0[2]-p&&lz<F0[3]+p}:null
+ if(avoid)for(let i=kit.length-1;i>=0;i--){const [n,x,z,o]=kit[i];const half=(o.w||8)*.5;if(!avoid(x,z,/building/.test(n)?half:1.5))continue
+  if(/building/.test(n)){const edge=scene.position.x+(x<0?F0[0]:F0[1])*scene.scale.x;kit[i]=[n,edge+(x<0?-1:1)*(half+1),z,o]}else kit.splice(i,1)}
  const things=scene?[]:(R.things||[])
  const surface=things.find(t=>/table|Shelf/.test(t.model)),rest=things.filter(t=>t!==surface)
  if(surface){ // a table holds the other things, like a still-life
@@ -712,7 +716,7 @@ else{preetham=true;skyMesh=preethamSky({turbidity:2+fog*10+rain*8+desert*6,rayle
  fires.forEach(([x,z])=>{const l=new THREE.PointLight(0xff6a2a,2.2,34,1.6);l.position.set(x,W.surfaceY(x,z)+4,z);l.userData.anim=(dt,t)=>{l.intensity=1.6+Math.sin(t*9+x)*.5+Math.sin(t*23+z)*.3};g.add(l);drift(g,{count:120,w:10,d:10,h:16,y0:W.surfaceY(x,z),x,z,sprite:'spark1',size:1.1,color:'#ff8a3a',add:true,vy:3.5,sway:1.2,twinkle:true,rand})})
  kit.forEach(([n,x,z,o])=>{jobs.push(put(g,n,x,z,{...o,y:(o.y||0)+(W.surfaceY(x,z)||0)}))})
  // the hand-modelled set of the landform(s) the sentence reads as, from the concept art (landmarks.js)
- if(window.worldSet)Object.entries(P).filter(([k,v])=>k[0]!=='_'&&v>.3).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([k])=>{const s=window.worldSet(k,{Y:(x,z)=>W.surfaceY(x,z)||0,walk,night,wl:waterLevel,snow:snow>.25,seed:text});if(s)g.add(s)})
+ if(window.worldSet)Object.entries(P).filter(([k,v])=>k[0]!=='_'&&v>.3).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([k])=>{const s=window.worldSet(k,{Y:(x,z)=>W.surfaceY(x,z)||0,walk,night,wl:waterLevel,snow:snow>.25,seed:text,avoid});if(s)g.add(s)})
  }
  // Quaternius vegetation
  const weights={...P,...S,...F,wind:Wt.wind}

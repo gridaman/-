@@ -823,7 +823,7 @@ function pine(h,r,c='#2f6b3a',snow){const g=G(cyl(h*.04,h*.06,h*.3,lp('#6a4228')
 function birch(h,r){const t=G(cyl(h*.035,h*.05,h*.75,lp('#efece4'),0,h*.37,0,7));for(let k=0;k<5;k++)t.add(box(h*.05,h*.015,h*.08,lp('#2a2a2a'),0,h*(.1+k*.13),h*.03));const c=canopy(h*.24,['#9cc45a','#b4d46a','#86b24c'],r,5);c.position.y=h*.8;t.add(c);t.rotation.y=r()*6;return t}
 function reeds(n,R,r,col='#6f9a3c'){const geo=new THREE.ConeGeometry(.08,2.4,3);geo.translate(0,1.2,0);const im=new THREE.InstancedMesh(geo,lp(col),n),o=new THREE.Object3D();for(let i=0;i<n;i++){const a=r()*PI*2,d=Math.sqrt(r())*R;o.position.set(Math.cos(a)*d,0,Math.sin(a)*d);o.rotation.set((r()-.5)*.4,r()*6,(r()-.5)*.4);o.scale.setScalar(.6+r()*.8);o.updateMatrix();im.setMatrixAt(i,o.matrix)}im.frustumCulled=false;im.castShadow=true;return im}
 // a set piece stands on the ground where it is put; Y(x, z) is the terrain height
-function on(ctx,o,x,z,dy=0,ry=0){o.position.set(x,ctx.Y(x,z)+dy,z);if(ry)o.rotation.y=ry;ctx.g.add(o);return o}
+function on(ctx,o,x,z,dy=0,ry=0){if(ctx.avoid?.(x,z,2))return o;o.position.set(x,ctx.Y(x,z)+dy,z);if(ry)o.rotation.y=ry;ctx.g.add(o);return o}
 const SET={}
 SET.sea=ctx=>{const {r,wl}=ctx,wood=mat('#ffffff',{map:T.planks('#8a6040'),r:.8}),post=lp('#5e4028')
  // the pier, walking out from the beach into the water
@@ -1012,7 +1012,7 @@ const SCENES=[
   const env=G(box(1.6,.05,1.1,lp('#f4ead2'),0,0,0),sph(.14,lp('#b8342a'),0,.05,.1,8,6),box(.3,.02,.36,lp('#5a7ab8'),.55,.03,-.3));env.position.set(.8,2.52,.2);env.rotation.y=.4;tb.add(env);tb.position.set(0,0,1.2);g.add(tb)
   ctx.P('WoodenChair_01',2.8,2.6,{h:3.4,ry:-2.4});ctx.P('tea_set_01',.4,.8,{w:1.4,y:2.49,ry:.3});ctx.P('potted_plant_04',-5,-.6,{h:2.2})
   g.add(dots(80,6,7,4,'#fff0c8',.2,r,hover));ctx.light(0xffe0b0,3.2)}],
- [/비 내리|빗속|골목|rain/i,ctx=>{const {g,r}=ctx,brick=mat('#ffffff',{map:T.stone('#7a6458',8),r:.9}),win=mat('#ffd890',{e:'#ffb850',ei:1.8})
+ [/비 내리|빗속|골목|rain/i,ctx=>{const {g,r}=ctx;g.userData.foot=[-8.5,8.5,-15.5,19];const brick=mat('#ffffff',{map:T.stone('#7a6458',8),r:.9}),win=mat('#ffd890',{e:'#ffb850',ei:1.8})
   for(const s of [-1,1])for(let k=0;k<3;k++){const h=10+r()*6,b=G(box(5,h,5,brick,0,h/2,0,2));for(let y=2;y<h-1;y+=2.6)for(const z of [-1.2,1.2])if(r()<.7)b.add(box(.1,1.4,1,win,-s*2.52,y,z));const nc=['#ff4a9a','#3fd8ff','#ffd04a'][k];const sign=box(.15,1.2,2.6,mat(nc,{e:nc,ei:2.4}),-s*2.7,3.6,0);b.add(sign);b.position.set(s*5.5,0,-k*6);b.rotation.y=(r()-.5)*.1;g.add(b)}
   const A=V(-3,7.5,-2),B=V(3,7.5,-8);g.add(tube(new THREE.QuadraticBezierCurve3(A,V(0,6.4,-5),B).getPoints(12),.03,lp('#2a2420'),.03,16,4));new THREE.QuadraticBezierCurve3(A,V(0,6.4,-5),B).getPoints(8).forEach((p,i)=>{if(i&&i<8)g.add(G(sph(.35,mat(i%2?'#ff8a5a':'#ffd070',{e:i%2?'#ff6a3a':'#ffb840',ei:1.8}),p.x,p.y-.4,p.z,8,6)))})
   const umb=G(mk(new THREE.ConeGeometry(1.6,.8,8,1,true),lp('#3a5aa8',{ds:true}),0,2.6,0),cyl(.04,.04,2.8,lp('#2a2420'),0,1.3,0,5),torus(.2,.04,lp('#2a2420'),PI,8));umb.rotation.z=.35;umb.position.set(2.6,0,1);g.add(umb)
