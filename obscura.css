@@ -281,3 +281,10 @@ body.in-room #leave:hover{background:transparent!important;color:var(--ink)!impo
 body.in-room #zoneBanner,body.in-room #ruler{display:none!important}
 #lib .bkhit .cov:not(.drawn){filter:none}
 #results .rcard.on{outline:1px solid var(--ink);background:rgba(242,239,233,.06)!important}
+/* sound toggle, beside 산책 */
+#sound{position:fixed;left:96px;bottom:24px;z-index:6;display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;font-size:12px;letter-spacing:.06em;color:var(--ink);cursor:pointer}
+#sound:hover{color:#fff}
+#sound:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+#sound svg{width:14px;height:14px}
+#sound[aria-pressed=false]{opacity:.6}
+@media (max-width:760px){#sound{bottom:72px;left:88px}}

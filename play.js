@@ -40,14 +40,14 @@ const css=document.createElement('style');css.textContent=`
 
 // ───────────────────────── sound (WebAudio, generated)
 let ac=null
-function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch{return null}}
-function tone(f,t0,dur,type='triangle',vol=.12){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
+function audio(){if(window.__snd){if(window.__snd.mode()==='off')return null;return window.__snd.ctx()}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch{return null}}
+function tone(f,t0,dur,type='triangle',vol=.12){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(window.__snd?.bus()||a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
 const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5]
 const sfx={
  pick(i){tone(PENTA[i%PENTA.length],0,.5,'sine',.14);tone(PENTA[i%PENTA.length]*2,.04,.35,'triangle',.04)},
  done(){[0,2,4,5,7].forEach((n,i)=>tone(PENTA[n],i*.09,.7,'triangle',.11))},
  level(){[[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.38],[1318.5,.52]].forEach(([f,t])=>{tone(f,t,.9,'square',.035);tone(f,t,1.1,'sine',.1)})},
- boom(){const a=audio();if(!a)return;const n=a.sampleRate*.5,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=a.createBufferSource(),g=a.createGain();g.gain.value=.12;s.buffer=b;s.connect(g).connect(a.destination);s.start()}
+ boom(){const a=audio();if(!a)return;const n=a.sampleRate*.5,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=a.createBufferSource(),g=a.createGain();g.gain.value=.12;s.buffer=b;s.connect(g).connect(window.__snd?.bus()||a.destination);s.start()}
 }
 
 // ───────────────────────── reading levels
