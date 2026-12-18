@@ -1,0 +1,281 @@
+/* 책마을 · dark editorial skin, loaded after ui.css.
+   Near-black and off-white with film grain. A heavy multi-line wordmark top left, a small icon nav top right,
+   tiny letter-spaced counters in the corners, a tick ruler on the left. Hairlines instead of cards; buttons
+   are outlines that invert on hover. The colour lives in the town and the book covers. */
+
+:root{
+  --bg:#0b0b0c;--card:#121213;--raised:#1b1b1d;
+  --ink:#f2efe9;--ink2:rgba(242,239,233,.72);--muted:rgba(242,239,233,.46);
+  --line:rgba(242,239,233,.10);--line2:rgba(242,239,233,.22);
+  --accent:#f2efe9;--accent-ink:#ffffff;--moss:#f2efe9;
+  --shadow-s:none;--shadow-f:none;
+  --r-ctl:3px;--r-card:4px;--r-panel:6px;
+  --font:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --scrim:rgba(8,8,9,.78);
+}
+body{background:var(--bg)!important;color:var(--ink)}
+::selection{background:var(--ink);color:var(--bg)}
+
+/* film grain over everything, as in the reference */
+@keyframes ob-grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-8%)}20%{transform:translate(-8%,4%)}30%{transform:translate(6%,-6%)}40%{transform:translate(-4%,8%)}50%{transform:translate(-7%,2%)}60%{transform:translate(7%,6%)}70%{transform:translate(0,8%)}80%{transform:translate(8%,0)}90%{transform:translate(-6%,6%)}100%{transform:translate(0,0)}}
+body::after{content:'';position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:ob-grain 1s steps(6) infinite}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
+
+/* scrims so the chrome reads over the bright town */
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:190px;z-index:3;pointer-events:none;background:linear-gradient(var(--scrim),rgba(8,8,9,.35) 55%,transparent)}
+#outdoor::after{content:'';position:fixed;left:0;right:0;bottom:0;height:170px;z-index:3;pointer-events:none;background:linear-gradient(transparent,rgba(8,8,9,.32) 45%,var(--scrim))}
+
+/* ── controls */
+button,.row,input,select,textarea{border-radius:var(--r-ctl)}
+button{background:transparent;border:1px solid var(--line2);color:var(--ink);box-shadow:none}
+button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink)!important;outline-offset:3px}
+body .primary,body button.primary,#lib button.primary,.lsheet button.primary,#qgame .primary,#coach .next,#rtimer button{background:var(--ink)!important;color:#0b0b0c!important;border-color:var(--ink)!important;box-shadow:none!important}
+body .primary:hover,body button.primary:hover{background:#fff!important}
+input,select,textarea{background:transparent;border:1px solid var(--line2);color:var(--ink)}
+select option{background:#121213;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+input[type=range]{accent-color:var(--ink)}
+input[type=color]{background:transparent}
+.row{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink)}
+.row:hover{background:rgba(242,239,233,.06);color:var(--ink);border-color:var(--line)}
+.active{background:var(--ink);color:var(--bg)}
+p{color:var(--ink2)}
+small{color:var(--muted)}
+h2{font-weight:800;font-size:26px;letter-spacing:-.01em;line-height:1.12}
+a{color:var(--ink)}
+
+/* ── top left: the wordmark and the counters under it */
+header{inset:22px 24px auto!important;align-items:flex-start!important;z-index:8}
+header button{background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important;padding:0!important}
+header button:hover{background:none!important;color:#fff!important;opacity:.8}
+#menu{font-size:26px!important;font-weight:800!important;letter-spacing:-.01em;line-height:1.05;margin-right:auto;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+#menu svg{display:none}
+#leave{font-size:12px!important;font-weight:600;letter-spacing:.08em;margin:8px 18px 0 0;border-bottom:1px solid var(--line2)!important;padding:0 0 4px!important}
+#marks{position:fixed;top:60px;left:24px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:14px!important;font-size:11px!important;letter-spacing:.12em;color:var(--ink2)!important;border-radius:0!important}
+#marks svg{width:12px!important;height:12px!important;color:var(--ink2)!important}
+#add{font-size:12px!important;font-weight:700!important;letter-spacing:.04em;border:1px solid var(--line2)!important;padding:7px 12px!important;margin-top:2px}
+#add:hover{background:var(--ink)!important;color:var(--bg)!important;opacity:1}
+#add svg{width:14px;height:14px}
+
+/* ── top right: the action dock as a small icon nav */
+#dock{top:24px!important;bottom:auto!important;left:auto!important;right:128px!important;transform:none!important;z-index:8!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:22px!important;border-radius:0!important}
+#dock button{flex-direction:row!important;gap:6px!important;min-width:0!important;height:auto!important;padding:4px 0!important;border:0!important;background:none!important;color:var(--ink)!important;font-size:12px!important;font-weight:400!important;letter-spacing:.02em;border-radius:0!important}
+#dock button:hover{background:none!important;color:#fff!important;font-weight:800!important}
+#dock button svg{width:14px!important;height:14px!important}
+#dock button.primary{background:none!important;color:var(--ink)!important;font-weight:800!important;padding:4px 0!important;margin:0!important;border-bottom:1px solid var(--ink)!important}
+#dock button.primary:hover{background:none!important}
+#dock button i{position:static!important;margin-left:2px;min-width:0!important;height:auto!important;padding:0 5px!important;border-radius:2px!important;background:var(--ink)!important;color:#0b0b0c!important;font:700 10px/16px var(--font)!important}
+
+/* ── bottom corners: the walk toggle, the district counter and the ruler */
+#angle{left:24px!important;bottom:24px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;font-size:12px!important;letter-spacing:.06em;color:var(--ink)!important;border-radius:0!important}
+#angle:hover{background:none!important;color:#fff!important;font-weight:700}
+#angle svg{width:14px;height:14px}
+#zoneBanner{top:auto!important;left:auto!important;right:24px!important;bottom:24px!important;transform:none!important;opacity:1!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;display:grid!important;grid-template-columns:auto!important;justify-items:end;row-gap:3px;transition:none!important}
+#zoneBanner i{display:none!important}
+#zoneBanner small{font-size:10px;letter-spacing:.2em;color:var(--ink2);font-variant-numeric:tabular-nums}
+#zoneBanner b{font-size:12px!important;font-weight:700;color:var(--ink)!important;letter-spacing:.02em}
+#zoneBanner span{font-size:10px!important;color:var(--muted)!important;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ruler{position:fixed;left:24px;top:50%;transform:translateY(-50%);z-index:8;display:grid;gap:5px;pointer-events:none}
+#ruler i{display:block;height:1px;width:10px;background:var(--line2);border-radius:0;transition:width .3s var(--ease),background .3s}
+#ruler i.on{width:28px;background:var(--ink)}
+#ruler span{position:absolute;left:38px;font-size:10px;letter-spacing:.16em;color:var(--ink);white-space:nowrap;transform:translateY(-6px);transition:top .3s var(--ease);text-shadow:0 1px 8px rgba(0,0,0,.5)}
+body.lib-open #ruler,body.lib-open #zoneBanner,body.lib-open #marks{display:none!important}
+
+/* world labels: white tags with black type */
+#labels button{background:var(--ink)!important;color:#0b0b0c!important;border:0!important;border-radius:2px!important;box-shadow:0 4px 18px rgba(0,0,0,.28)!important;font-size:12px!important;font-weight:700!important;padding:6px 10px!important;letter-spacing:.01em}
+#labels button:after{border-top-color:var(--ink)!important}
+#labels button:hover{background:#fff!important}
+#labels button[data-q]:before{background:#0b0b0c!important;color:var(--ink)!important;border-radius:2px!important;font-size:10px!important;letter-spacing:.04em}
+
+/* ── panels over the 3D: dark glass, hairline, square corners */
+#story section,#door,#tip,#hint,#busy,#coach .tip{background:rgba(11,11,12,.84)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:var(--r-panel)!important;box-shadow:0 20px 60px rgba(0,0,0,.35)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#storyText{color:var(--ink)!important;font-weight:500}
+#titleBtn{color:var(--ink2)!important;letter-spacing:.04em;font-size:12px!important}
+#page{color:var(--muted)!important;letter-spacing:.08em;font-size:11px}
+#prev,#next{border:1px solid var(--line2)!important;background:rgba(11,11,12,.6)!important;color:var(--ink)!important}
+#chips span{background:transparent!important;border:1px solid var(--line2);color:var(--ink2)!important;border-radius:2px!important}
+#chips span.lead{background:var(--ink)!important;color:#0b0b0c!important;border-color:var(--ink)}
+#door strong{font-weight:800}
+#door span{color:var(--ink2)!important}
+#door small{color:var(--muted)!important;letter-spacing:.1em}
+#door .linkish{color:var(--ink)!important}
+#tip{color:var(--ink2)!important}
+#busyBar{background:var(--ink)!important}
+#fade{background:radial-gradient(circle at 50% 60%,#2a2a2c 0,#0b0b0c 70%)!important}
+#coach .hole{box-shadow:0 0 0 1px var(--ink),0 0 0 9999px rgba(5,5,6,.72)!important;border-radius:4px!important}
+#coach b{color:var(--ink)}#coach p{color:var(--ink2)}
+
+/* ── dialogs */
+dialog{background:var(--bg)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:var(--r-panel)!important;box-shadow:0 30px 90px rgba(0,0,0,.6)!important}
+dialog::backdrop{background:rgba(5,5,6,.66)!important;backdrop-filter:blur(2px)}
+dialog h3{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--ink2)}
+#close{border:0!important;color:var(--muted)!important}
+#close:hover{background:var(--ink)!important;color:var(--bg)!important}
+.sub{color:var(--muted)!important}
+.timeline .entry,.entry,.quest,.sbook,.qrow{background:transparent!important;border:0;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+.timeline .entry::before{background:var(--ink)!important}
+.quest.done{background:rgba(242,239,233,.05)!important}
+.quest.done b::before{color:var(--ink)}
+.qrow.hot em,#labels .q{background:var(--ink)!important;color:#0b0b0c!important;border-radius:2px!important}
+.stamp,.pagebig{background:transparent!important;border-color:var(--line2)!important;color:var(--ink2)!important;border-radius:2px!important}
+.pagebig b{color:var(--ink)!important}
+.lvbar,.steps i{background:var(--raised)!important}
+.lvbar i{background:var(--ink)!important}
+.lvlist div.on::before{background:var(--ink)!important;border-color:var(--ink)!important}
+.theme{background:transparent!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important;color:var(--ink)!important}
+.theme.on{border-color:var(--ink)!important}
+.card{border-radius:var(--r-card)!important}
+#levelup{background:rgba(11,11,12,.9)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:var(--r-panel)!important}
+#levelup b,#levelup strong{color:var(--ink)!important}
+#results .rcard{border-bottom:1px solid var(--line)!important}
+#results .rcard b{color:var(--ink)}
+.keyhint{background:transparent!important;border:1px solid var(--line2)!important;border-radius:var(--r-card)!important;color:var(--ink2)}
+#source{color:var(--ink2)!important}
+#basis{color:var(--ink);font-weight:700;letter-spacing:.02em}
+
+/* ── reading quests card game */
+#qgame{background:rgba(5,5,6,.7)!important;backdrop-filter:blur(3px)}
+#qgame .qsheet{background:var(--bg)!important;border:1px solid var(--line);border-radius:var(--r-panel)!important;box-shadow:0 30px 90px rgba(0,0,0,.6)!important;color:var(--ink)}
+#qgame .qcard:not(.front){background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important;box-shadow:none!important;color:var(--ink)}
+#qgame .qcard.front{border-radius:var(--r-card)!important}
+#qgame .qcard h3{color:var(--ink)}
+#qgame .qcard.front h3{color:#fff}
+#qgame .chip{background:transparent!important;border:1px solid var(--line2)!important;color:var(--ink)!important;border-radius:2px!important}
+#qgame .chip.on{background:var(--ink)!important;color:#0b0b0c!important;border-color:var(--ink)!important}
+#qgame blockquote{border-color:var(--line2)!important;color:var(--ink2)}
+#qgame .stamp i{border-color:var(--line2)!important}
+#qgame textarea,#qgame input{background:transparent!important;color:var(--ink)!important;border-color:var(--line2)!important}
+
+/* ── village map: white linework on black, like the reference map */
+#map{background:var(--bg)!important;color:var(--ink)!important}
+#map header b{color:var(--ink)!important;font-size:26px!important;font-weight:800}
+#map header span{color:var(--muted)!important;letter-spacing:.06em}
+#map header button{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line2)!important;box-shadow:none!important}
+#map header button:hover{background:var(--ink)!important;color:var(--bg)!important}
+#map .earth{fill:#0b0b0c!important;stroke:rgba(242,239,233,.18);stroke-width:1}
+#map .cliff{fill:#121213!important}
+#map .grass{fill:#0f0f10!important;stroke:rgba(242,239,233,.55);stroke-width:1.2}
+#map .roads rect,#map .roads line{stroke:rgba(242,239,233,.28)!important;stroke-width:2!important;stroke-dasharray:6 6}
+#map .tree .trunk{fill:rgba(242,239,233,.25)!important}
+#map .tree .leaf,#map .tree .leaf2{fill:rgba(242,239,233,.14)!important}
+#map .shade{fill:none!important}
+#map .plot>rect:first-child{stroke-width:1.2!important;fill-opacity:.1}
+#map .plot>g:not(.bld)>rect{fill:#0b0b0c!important;stroke:rgba(242,239,233,.5)}
+#map .ptag{fill:var(--ink)!important;font-weight:200!important;letter-spacing:.06em}
+#map .pcount{fill:var(--muted)!important;opacity:1!important}
+#map .tag rect,#map .tag path{fill:var(--ink)!important}
+#map .tag{filter:none!important}
+#map .t1{fill:#0b0b0c!important}
+#map .t2{fill:#3a3a3c!important}
+#map .win{fill:var(--ink)!important}
+#map .me circle{fill:#fff!important;stroke:#0b0b0c!important}#map .me text{fill:#0b0b0c!important}
+
+/* ── 내 서재 */
+#lib{background:var(--bg)!important}
+#lib .lhead{padding-top:22px!important;background:var(--bg)!important}
+#lib .lhead h2{font-size:26px!important;font-weight:800!important}
+#lib .ltabs{background:var(--bg)!important;gap:22px!important;top:66px!important}
+#lib .ltabs button{border:0!important;background:none!important;border-radius:0!important;padding:4px 0!important;font-size:12px;color:var(--ink2)!important}
+#lib .ltabs button.on{color:var(--ink)!important;font-weight:800;border-bottom:1px solid var(--ink)!important}
+#lib .ltabs button:hover{color:var(--ink)!important}
+#lib button{background:transparent;border-color:var(--line2);border-radius:var(--r-ctl)!important}
+#lib button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#lib button.on{background:var(--ink)!important;color:var(--bg)!important}
+#lib button.link{border:0;background:none!important;color:var(--ink2)!important}
+#lib button.link:hover{color:var(--ink)!important}
+#lib button.danger{color:#ff8f7a!important;border-color:rgba(255,143,122,.4)!important}
+#lib button.danger:hover{background:#ff8f7a!important;color:#0b0b0c!important}
+#lib .lsheet button.danger{background:#ff8f7a!important;border-color:#ff8f7a!important;color:#0b0b0c!important}
+#lib .chips2 button{border-radius:2px!important;font-size:12px!important;letter-spacing:.02em}
+#lib h4{font-size:11px!important;font-weight:600!important;letter-spacing:.2em;color:var(--ink2);text-transform:uppercase}
+#lib h4 svg{color:var(--ink)!important}
+#lib .today,#lib .review,#lib details.about,#lib .cal,#lib .tot,#lib .yearpick,#lib .rec{background:transparent!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important}
+#lib .today .trow b{font-size:26px;font-weight:800}
+#lib .tmin{font-size:11px;letter-spacing:.16em;color:var(--ink2)}
+.pbar{background:var(--raised)!important;border-radius:0!important;height:2px!important}
+.pbar i{background:var(--ink)!important;border-radius:0!important}
+#lib .today .pbar{height:3px!important}
+#lib .shelfgrid{background:none!important;box-shadow:none!important;border-radius:0!important;padding:8px 0 22px!important;gap:34px 22px!important}
+#lib .bkhit .cov{filter:grayscale(.85) contrast(1.05);transition:filter .35s var(--ease),transform .2s var(--ease)!important}
+#lib .bkhit:hover .cov,#lib .bkhit:focus-visible .cov{filter:none}
+#lib .bkhit:hover{background:none!important;color:var(--ink)!important}
+#lib .bkmeta b{color:var(--ink)}
+#lib .bkadd{background:transparent!important;border:1px dashed var(--line2)!important;color:var(--ink2)!important}
+#lib .bkadd:hover{background:var(--ink)!important;color:var(--bg)!important}
+#lib .bkx{background:var(--ink)!important;border-color:var(--ink)!important;color:#0b0b0c!important}
+.cov{border-radius:1px 3px 3px 1px!important;box-shadow:inset 3px 0 0 rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.45)!important}
+.cov .badge{background:#0b0b0c!important;color:var(--ink)!important;border-radius:2px!important;letter-spacing:.06em}
+#lib .binfo h3{font-size:30px!important;font-weight:800;letter-spacing:-.01em}
+#lib .binfo .stat{color:var(--ink)!important;font-size:11px!important;letter-spacing:.16em}
+#lib .rate button{color:rgba(242,239,233,.18)!important;border:0!important}
+#lib .rate button.on{color:var(--ink)!important}
+#lib .rate button:hover{background:none!important;color:var(--ink)!important}
+#lib .rec.q{border-left:2px solid var(--ink)!important}
+#lib .rec .rb{color:var(--ink)!important;letter-spacing:.02em}
+#lib .tday{letter-spacing:.16em;font-weight:600!important}
+#lib .calgrid .day.read{background:rgba(242,239,233,.14)!important;color:var(--ink)!important}
+#lib .calgrid .day.met{background:var(--ink)!important;color:#0b0b0c!important}
+#lib .calgrid .day.today{outline-color:var(--ink)!important}
+#lib .tot b{font-size:26px!important;font-weight:800}
+#lib .tot small{letter-spacing:.12em}
+#lib .gbar{background:var(--raised)!important;border-radius:0!important;height:2px!important}
+#lib .gbar i{background:var(--ink)!important;border-radius:0!important}
+#lib .aw{background:transparent!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important}
+#lib .aw small{color:var(--ink2)!important;letter-spacing:.16em}
+#lib .aw b{font-size:20px;font-weight:800}
+#lib .yearcard{background:transparent!important;border:1px solid var(--line2)}
+#lib .yearcard small{color:var(--ink2)!important;letter-spacing:.16em}
+#lib .yearcard b{color:var(--ink)!important;font-size:22px!important;font-weight:800}
+.lsheet{background:rgba(5,5,6,.7)!important}
+.lsheet .lcard{background:var(--bg)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:var(--r-panel)!important}
+.lsheet .lcard p{color:var(--ink2)!important}
+.lsheet input,.lsheet textarea{background:transparent!important;color:var(--ink)!important;border-color:var(--line2)!important}
+.lsheet button{background:transparent!important;color:var(--ink)!important;border-color:var(--line2)!important;border-radius:var(--r-ctl)!important}
+#rtimer{background:rgba(11,11,12,.88)!important;border:1px solid var(--line2);border-radius:2px!important;top:90px!important;backdrop-filter:blur(8px)}
+#rtimer button{border-radius:2px!important}
+
+/* ── mobile: title and counters stay, the nav drops to the bottom as a row of small icons */
+@media (max-width:760px){
+ header{inset:16px 16px auto!important}
+ #menu{font-size:22px!important}
+ #marks{top:48px;left:16px;gap:10px!important}
+ #dock{top:auto!important;bottom:14px!important;left:12px!important;right:12px!important;justify-content:space-between!important;gap:0!important}
+ #dock button{flex-direction:column!important;gap:4px!important;font-size:10px!important;flex:1}
+ #dock button.primary{border-bottom:0!important}
+ #angle{bottom:72px!important;left:16px!important}
+ #zoneBanner{bottom:72px!important;right:16px!important}
+ #ruler{display:none}
+ #story{bottom:110px!important}
+ #rtimer{top:84px!important}
+ #lib .ltabs{top:60px!important}
+}
+
+/* the town itself, graded toward the reference: less saturation, a little contrast, a darker edge */
+#world{filter:saturate(.88) contrast(1.06) brightness(.97)}
+#vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(5,5,6,.62) 125%)!important}
+#grade{opacity:.18!important}
+#lib .ltabs button.on{background:none!important;color:var(--ink)!important}
+dialog,#lib,#qgame .qsheet{scrollbar-width:thin;scrollbar-color:rgba(242,239,233,.3) transparent;color-scheme:dark}
+@media (max-width:760px){#dock button{position:relative!important}#dock button i{position:absolute!important;top:-4px;right:calc(50% - 22px)}}
+/* 더보기 menu */
+#more{position:fixed;z-index:40;min-width:190px;padding:6px;background:rgba(14,14,15,.96);border:1px solid rgba(242,239,233,.18);border-radius:10px;backdrop-filter:blur(10px);display:grid;gap:2px;animation:moreIn .14s ease-out}
+#more button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;font-size:13px;color:var(--ink);cursor:pointer}
+#more button:hover,#more button:focus-visible{background:var(--ink);color:#0b0b0c}
+#more button svg{width:16px;height:16px;flex:none}
+#more button span{flex:1}
+#more button i{font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--ink);color:#0b0b0c;display:grid;place-items:center}
+#more button:hover i{background:#0b0b0c;color:var(--ink)}
+@keyframes moreIn{from{opacity:0;transform:translateY(-4px)}}
+#marks span{gap:5px}
+#more button i{flex:0 0 auto!important;width:auto!important;position:static!important}
+/* in a room the top right is: progress, journal, more, then a clear way out (책 추가 isn't needed here) */
+body.in-room #add{display:none!important}
+body.in-room #leave{position:fixed!important;top:16px;right:24px;margin:0!important;z-index:21;height:36px;padding:0 16px!important;border:1px solid var(--ink)!important;border-radius:6px;background:var(--ink)!important;color:#0b0b0c!important;font-size:13px!important;letter-spacing:0;display:flex;align-items:center;gap:6px}
+body.in-room #leave:hover{background:transparent!important;color:var(--ink)!important}
+#more{z-index:60}
+#door button{white-space:nowrap}
+@media (max-width:760px){#door .acts,#door div:has(>button){display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#door button.primary,#door button:last-child{grid-column:1/-1;order:-1}}
+body.in-room #zoneBanner,body.in-room #ruler{display:none!important}
