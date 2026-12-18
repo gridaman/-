@@ -279,3 +279,4 @@ body.in-room #leave:hover{background:transparent!important;color:var(--ink)!impo
 #door button{white-space:nowrap}
 @media (max-width:760px){#door .acts,#door div:has(>button){display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#door button.primary,#door button:last-child{grid-column:1/-1;order:-1}}
 body.in-room #zoneBanner,body.in-room #ruler{display:none!important}
+#lib .bkhit .cov:not(.drawn){filter:none}
