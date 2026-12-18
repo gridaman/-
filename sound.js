@@ -5,7 +5,7 @@ import {Volume2,Volume1,VolumeX,createElement} from 'lucide'
 
 const KEY='grove-sound',MODES=['all','sfx','off']
 let mode=MODES.includes(localStorage[KEY])?localStorage[KEY]:'all'
-let ac=null,master,musicBus,sfxBus,verb,started=false,scene='village',nextT=0,step=0,timer=0,crackle=null,lastStep=0,walked=0
+let gestured=false,an=null,ac=null,master,musicBus,sfxBus,verb,started=false,scene='village',nextT=0,step=0,timer=0,crackle=null,lastStep=0,walked=0
 
 const mf=m=>440*Math.pow(2,(m-69)/12)
 const SCENES={
@@ -19,7 +19,7 @@ function ctx(){
  if(ac)return ac
  try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch{return null}
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3
- master=ac.createGain();master.gain.value=.9;master.connect(comp).connect(ac.destination)
+ master=ac.createGain();master.gain.value=.9;an=ac.createAnalyser();an.fftSize=1024;master.connect(comp).connect(an).connect(ac.destination)
  musicBus=ac.createGain();musicBus.gain.value=0;musicBus.connect(master)
  sfxBus=ac.createGain();sfxBus.gain.value=mode==='off'?0:.85;sfxBus.connect(master)
  // generated hall reverb shared by music and effects
@@ -106,6 +106,7 @@ function feet(){
 
 // ── effects
 const fx={
+ hover(){const t=now();if(t-(fx._h||0)<.06)return;fx._h=t;osc(2400,'sine',t,.035,.012,sfxBus,.003,0)},
  click(){const t=now();osc(1500,'sine',t,.05,.05,sfxBus,.002,0);osc(900,'sine',t+.012,.06,.03,sfxBus,.002,0)},
  open(){const t=now();bell(mf(79),t,.07,sfxBus,.35,.9);bell(mf(84),t+.07,.06,sfxBus,.35,1)},
  close(){const t=now();bell(mf(81),t,.045,sfxBus,.3,.6);bell(mf(76),t+.06,.04,sfxBus,.3,.7)},
@@ -117,7 +118,7 @@ const fx={
  save(){const t=now();[72,76,79,84].forEach((m,i)=>bell(mf(m),t+i*.07,.06,sfxBus,.5,1.4))},
  page(){const t=now();hiss(t,.18,.05,'highpass',1800,5000,.7,sfxBus,.1)}
 }
-function play(n){if(mode==='off')return;if(!ac&&!ctx())return;if(ac.state==='suspended')ac.resume();fx[n]?.()}
+function play(n){if(mode==='off'||!gestured)return;if(!ac&&!ctx())return;if(ac.state!=='running')ac.resume();fx[n]?.()}
 
 function setScene(s){
  if(!SCENES[s]||s===scene)return;scene=s
@@ -139,11 +140,17 @@ function cycle(){
 export function initSound(){
  const b=document.createElement('button');b.id='sound';b.type='button';draw(b);b.onclick=e=>{e.stopPropagation();cycle()};document.body.append(b)
  // browsers allow audio only after a gesture
- const go=()=>{start();removeEventListener('pointerdown',go,true);removeEventListener('keydown',go,true)}
- addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)
+ // Safari counts only some events as a gesture, so keep trying on each until the context runs.
+ const EV=['pointerdown','pointerup','mousedown','click','touchend','keydown']
+ const go=()=>{gestured=true;if(mode==='off')return;start();if(!ac)return
+  if(ac.state!=='running')ac.resume().catch(()=>{})
+  try{const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start()}catch{}
+  if(ac.state==='running')EV.forEach(e=>removeEventListener(e,go,true))}
+ EV.forEach(e=>addEventListener(e,go,true))
  addEventListener('click',e=>{const t=e.target.closest?.('button,.bld,.bkhit,.rcard,a,[role=button]');if(t&&t.id!=='sound')play('click')},true)
  const m=document.getElementById('modal');if(m)new MutationObserver(()=>play(m.open?'open':'close')).observe(m,{attributes:true,attributeFilter:['open']})
- document.addEventListener('visibilitychange',()=>{if(!ac)return;document.hidden?ac.suspend():ac.resume()})
- window.__snd={play,scene:setScene,ctx:()=>ctx(),bus:()=>{ctx();return sfxBus},mode:()=>mode}
+ document.addEventListener('visibilitychange',()=>{if(!ac||!started)return;document.hidden?ac.suspend():ac.resume()})
+ window.__snd={play,scene:setScene,ctx:()=>gestured?ctx():null,bus:()=>gestured?(ctx(),sfxBus):null,mode:()=>mode,
+  state:()=>ac?.state||'none',level(){if(!an)return 0;const d=new Float32Array(an.fftSize);an.getFloatTimeDomainData(d);let q=0;for(const v of d)q+=v*v;return Math.sqrt(q/d.length)}}
 }
 export const sound={play,scene:setScene}

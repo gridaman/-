@@ -2,12 +2,14 @@ import {generateHeight} from './height.js'
 import {design,searchBooks,enrich,wikiBook,keys,setKeys,pagesFor,guessGenre} from './books.js'
 import {initLibrary} from './library.js'
 import {initSound,sound} from './sound.js'
+import {initCursor} from './cursor.js'
 import {BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X,Quote,Bookmark,Flame,Crown,ChartNoAxesColumn,UserRound,Undo2,Search,DoorOpen,Map as MapIcon,ListChecks,PenLine,Feather,Compass,Ellipsis,createElement} from 'lucide'
 import {BrowserMultiFormatReader} from '@zxing/library'
 import {readSentence,classifyBook,describe,warm,onProgress,aiReady,pickEmblem} from './ai.js'
 const $=id=>document.getElementById(id), icons={BookOpen,Camera,CircleHelp,Plus,Minus,Library,NotebookPen,House,X}
 document.querySelectorAll('[data-i]').forEach(e=>e.prepend(createElement(icons[e.dataset.i])))
 initSound()
+initCursor(()=>sound.play('hover'))
 // covers for the starter books (and anyone who adds the same title): Aladin's cover images, linked, not copied
 const A='https://image.aladin.co.kr/product/'
 const PRESET_COVER={'어린 왕자':A+'6853/49/cover500/8932917248_2.jpg','코스모스':A+'54/7/cover500/898371154x_2.jpg','여행의 이유':A+'18827/60/cover500/8954655971_3.jpg',
